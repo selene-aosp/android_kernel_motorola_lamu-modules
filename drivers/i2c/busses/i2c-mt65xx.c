@@ -2695,6 +2695,15 @@ static int mtk_i2c_probe(struct platform_device *pdev)
 		return ret;
 	}
 	mtk_i2c_init_hw(i2c);
+	/*
+	 * The bootloader leaves the controller with interrupts unmasked
+	 * (INTR_MASK 0x1f8 on selene). Once the clock is gated below the
+	 * handler can no longer ack a pending status, so the irq storms the
+	 * CPU it lands on. Mask and ack while clocked; transfers unmask
+	 * what they need.
+	 */
+	mtk_i2c_writew(i2c, 0, OFFSET_INTR_MASK);
+	mtk_i2c_writew(i2c, mtk_i2c_readw(i2c, OFFSET_INTR_STAT), OFFSET_INTR_STAT);
 #ifndef CONFIG_MTK_SENTRY_MODE
 	mtk_i2c_clock_disable(i2c);
 #endif
