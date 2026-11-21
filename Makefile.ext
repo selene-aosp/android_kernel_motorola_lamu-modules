@@ -16,6 +16,8 @@ obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/iio/adc/
 
 obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/mfd/
 
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/oem/
+
 obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/nvmem/
 
 obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/dma/mediatek/
