@@ -9,7 +9,12 @@
 #define TEEI_FUNC_H
 
 #include <teei_ioc.h>
+#if IS_ENABLED(CONFIG_MATCH_XIAOMI)
+#define MICROTRUST_FP_SIZE	0x100000
+#else
 #define MICROTRUST_FP_SIZE	0x80000
+#endif
+
 #define FP_MAJOR		254
 #define DEV_NAME		"teei_fp"
 
