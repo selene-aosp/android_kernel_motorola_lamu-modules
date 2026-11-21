@@ -1,0 +1,3 @@
+config MATCH_XIAOMI
+	tristate "Xiaomi Specific Patches on kernel"
+
