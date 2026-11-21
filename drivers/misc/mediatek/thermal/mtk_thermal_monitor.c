@@ -33,6 +33,7 @@
 #include <linux/uidgid.h>
 #include "mtk_thermal_platform_init.h"
 #include <thermal_core.h>
+#include <mtk_xiaomi_thermal.h>
 
 /* ************************************ */
 /* Definition */
@@ -2082,6 +2083,7 @@ static int __init thermal_monitor_init(void)
 		mtkts_dctm_init();
 		wmt_tm_init();
 		tsallts_init();
+		mtk_xiaomi_thermal_init();
 		return 0;
 }
 
@@ -2117,6 +2119,7 @@ static void __exit thermal_monitor_exit(void)
 	mtkts_dctm_exit();
 	wmt_tm_deinit();
 	tsallts_exit();
+	mtk_xiaomi_thermal_exit();
 }
 
 
