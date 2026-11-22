@@ -2271,8 +2271,12 @@ static struct charger_ops bq2589x_chg_ops = {
 static struct of_device_id bq2589x_charger_match_table[] = {
 	{
 	 .compatible = "ti,bq25890",
-	 .data = &pn_data[PN_BQ25890],
-	 },
+#if IS_ENABLED(CONFIG_MATCH_XIAOMI)
+	 .data = &pn_data[PN_SYV6970QCC], //PN = (0x0c & 0x38) >> 3 = 0x08 >> 3 = 0x01
+#else
+	 .data = &pn_data[PN_BQ25890], //TODO: Update selene DTS to syv,syv6970QCC after finished the project
+#endif
+	},
 	{
 	 .compatible = "ti,bq25892",
 	 .data = &pn_data[PN_BQ25892],
