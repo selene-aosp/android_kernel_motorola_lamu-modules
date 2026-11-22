@@ -115,7 +115,7 @@ DEFINE_EVENT(log_urb_data, urb_giveback,
 /* this part has to be here */
 
 #undef TRACE_INCLUDE_PATH
-#define TRACE_INCLUDE_PATH .
+#define TRACE_INCLUDE_PATH /home/home/Belgeler/selene/k6.6/kernel-modules-6.6/drivers/misc/mediatek/usb/usb_logger
 
 #undef TRACE_INCLUDE_FILE
 #define TRACE_INCLUDE_FILE u_logger_trace

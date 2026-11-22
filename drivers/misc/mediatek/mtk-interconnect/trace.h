@@ -80,7 +80,7 @@ TRACE_EVENT(mtk_icc_set_bw_end,
 /* This part must be outside protection */
 
 #undef TRACE_INCLUDE_PATH
-#define TRACE_INCLUDE_PATH .
+#define TRACE_INCLUDE_PATH /home/home/Belgeler/selene/k6.6/kernel-modules-6.6/drivers/misc/mediatek/mtk-interconnect
 
 #undef TRACE_INCLUDE_FILE
 #define TRACE_INCLUDE_FILE trace

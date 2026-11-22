@@ -11,7 +11,7 @@
 #include <linux/string.h>
 #include <linux/types.h>
 #include <linux/tracepoint.h>
-#include <perf_tracker_internal.h>
+#include "perf_tracker_internal.h"
 
 TRACE_EVENT(perf_index_s,
 	TP_PROTO(
@@ -292,7 +292,7 @@ TRACE_EVENT(cpu_pmu_debug,
 #endif /*_PERF_TRACKER_TRACE_H */
 
 #undef TRACE_INCLUDE_PATH
-#define TRACE_INCLUDE_PATH .
+#define TRACE_INCLUDE_PATH /home/home/Belgeler/selene/k6.6/kernel-modules-6.6/drivers/misc/mediatek/perf_common
 #undef TRACE_INCLUDE_FILE
 #define TRACE_INCLUDE_FILE perf_tracker_trace
 

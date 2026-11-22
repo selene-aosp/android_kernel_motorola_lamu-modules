@@ -1,4 +1,6 @@
+ifneq ($(wildcard $(src)/vhost.h),)
 obj-$(CONFIG_MTK_CROSS_SCHEDULER) += cross_sched.o
+endif
 
 cross_sched-y += cross_sched_host_main.o
 
