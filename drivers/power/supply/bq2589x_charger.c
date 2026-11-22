@@ -1258,7 +1258,12 @@ static irqreturn_t bq2589x_irq_handler_thread(int irq, void *data)
 
 static int bq2589x_register_interrupt(struct bq2589x *bq)
 {
-	int ret = 0;
+	int ret;
+
+	if (bq->client->irq <= 0) {
+		pr_info("no irq, running without charger events\n");
+		return 0;
+	}
 
 	ret = devm_request_threaded_irq(bq->dev, bq->client->irq, NULL,
 					bq2589x_irq_handler_thread,
@@ -1267,12 +1272,13 @@ static int bq2589x_register_interrupt(struct bq2589x *bq)
 	if (ret < 0) {
 		pr_info("request thread irq failed:%d\n", ret);
 		return ret;
-	} else {
-		pr_info("request thread irq pass:%d  bq->client->irq =%d\n",
-			ret, bq->client->irq);
 	}
 
-	enable_irq_wake(bq->irq);
+	bq->irq = bq->client->irq;
+	pr_info("request thread irq pass, irq=%d\n", bq->irq);
+
+	if (enable_irq_wake(bq->irq))
+		pr_info("enable_irq_wake failed\n");
 
 	return 0;
 }
@@ -1646,7 +1652,12 @@ static int bq2589x_get_icl(struct charger_device *chg_dev, u32 *curr)
 
 static int bq2589x_get_vbus(struct charger_device *chgdev, u32 *vbus)
 {
-	struct bq2589x *bq = dev_get_drvdata(&chgdev->dev);
+	struct bq2589x *bq;
+
+	if (!chgdev)
+		return -ENODEV;
+
+	bq = dev_get_drvdata(&chgdev->dev);
 
 	return bq2589x_adc_read_vbus_volt(bq, vbus);
 }
@@ -2320,53 +2331,54 @@ static int bq2589x_charger_probe(struct i2c_client *client)
 	ret = bq2589x_detect_device(bq);
 	if (ret) {
 		pr_info("No bq2589x device found!\n");
-		return -ENODEV;
+		goto err_mutex;
 	}
 
 	match = of_match_node(bq2589x_charger_match_table, node);
-	if (match == NULL) {
+	if (!match) {
 		pr_info("device tree match not found\n");
-		return -EINVAL;
+		ret = -EINVAL;
+		goto err_mutex;
 	}
 
 	bq->platform_data = bq2589x_parse_dt(node, bq);
-
 	if (!bq->platform_data) {
 		pr_info("No platform data provided.\n");
-		return -EINVAL;
+		ret = -EINVAL;
+		goto err_mutex;
 	}
 
-		ret = bq2589x_chg_init_psy(bq);
-	if (ret < 0) {
+	ret = bq2589x_chg_init_psy(bq);
+	if (ret) {
 		pr_info("failed to init power supply\n");
-		return -EINVAL;
+		goto err_mutex;
 	}
 
 	ret = bq2589x_init_device(bq);
 	if (ret) {
 		pr_info("Failed to init device\n");
-		return ret;
+		goto err_mutex;
 	}
 
-	bq2589x_register_interrupt(bq);
-
 	INIT_DELAYED_WORK(&bq->read_byte_work, bq2589x_read_byte_work);
-	schedule_delayed_work(&bq->read_byte_work, msecs_to_jiffies(0));
-	//bq2589x_force_dpdm(bq);
+	INIT_DELAYED_WORK(&plug_work, charge_plug_work);
 
 	bq->chg_dev = charger_device_register(bq->chg_dev_name,
-						  &client->dev, bq,
-						  &bq2589x_chg_ops,
-						  &bq2589x_chg_props);
+					      &client->dev, bq,
+					      &bq2589x_chg_ops,
+					      &bq2589x_chg_props);
 	if (IS_ERR_OR_NULL(bq->chg_dev)) {
+		ret = bq->chg_dev ? PTR_ERR(bq->chg_dev) : -ENODEV;
+		bq->chg_dev = NULL;
 		dev_err(bq->dev, "failed to register chg_dev. err: %d\n", ret);
-		ret = PTR_ERR(bq->chg_dev);
-		return ret;
+		goto err_mutex;
 	}
 
 	ret = sysfs_create_group(&bq->dev->kobj, &bq2589x_attr_group);
-	if (ret)
+	if (ret) {
 		dev_err(bq->dev, "failed to register sysfs. err: %d\n", ret);
+		ret = 0;	/* non-fatal, as before */
+	}
 
 	bq->is_input_suspend = false;
 
@@ -2375,27 +2387,50 @@ static int bq2589x_charger_probe(struct i2c_client *client)
 	config.dev = &client->dev;
 	config.driver_data = bq;
 	bq->otg_rdev = devm_regulator_register(&client->dev,
-						&bq2589x_otg_rdesc, &config);
+					       &bq2589x_otg_rdesc, &config);
 	if (IS_ERR(bq->otg_rdev)) {
 		ret = PTR_ERR(bq->otg_rdev);
-		printk("otg_rdev error\n");
-		return ret;
+		pr_info("otg regulator register failed: %d\n", ret);
+		goto err_chg;
 	}
 #endif
 	bq_ex = bq;
-	INIT_DELAYED_WORK(&plug_work, charge_plug_work);
-	pr_info("bq2589x probe successfully, Part Num:%d, Revision:%d\n!",
-		   bq->part_no, bq->revision);
+
+	/* IRQ is optional: charging works without it */
+	ret = bq2589x_register_interrupt(bq);
+	if (ret)
+		pr_info("irq not registered, continuing without charger events\n");
+
+	schedule_delayed_work(&bq->read_byte_work, msecs_to_jiffies(0));
+
+	pr_info("bq2589x probe successfully, Part Num:%d, Revision:%d\n",
+		bq->part_no, bq->revision);
 	return 0;
+
+err_chg:
+	sysfs_remove_group(&bq->dev->kobj, &bq2589x_attr_group);
+	charger_device_unregister(bq->chg_dev);
+	bq->chg_dev = NULL;
+err_mutex:
+	mutex_destroy(&bq->i2c_rw_lock);
+	return ret;
 }
 
 static void bq2589x_charger_remove(struct i2c_client *client)
 {
 	struct bq2589x *bq = i2c_get_clientdata(client);
 
-	mutex_destroy(&bq->i2c_rw_lock);
+	if (bq->irq > 0)
+		devm_free_irq(bq->dev, bq->irq, bq);
+
+	cancel_delayed_work_sync(&bq->read_byte_work);
+	cancel_delayed_work_sync(&plug_work);
+	bq_ex = NULL;
 
 	sysfs_remove_group(&bq->dev->kobj, &bq2589x_attr_group);
+	if (!IS_ERR_OR_NULL(bq->chg_dev))
+		charger_device_unregister(bq->chg_dev);
+	mutex_destroy(&bq->i2c_rw_lock);
 }
 
 static void bq2589x_charger_shutdown(struct i2c_client *client)
