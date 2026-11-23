@@ -110,3 +110,15 @@ config MTK_TYPEC_WATER_DETECT_BY_PCB
 	  need to be enabled.
 	  Say Yes to let PCB decides enabling water detection or not.
 	  If unsure, say N.
+
+config TCPC_FUSB302
+	tristate "ON Semiconductor FUSB302B Type-C PD Controller Driver"
+	depends on TCPC_CLASS && I2C
+	help
+	  Say Y or M here to enable the FUSB302B Type-C PD controller driver.
+
+config TCPC_FUSB303
+	tristate "ON Semiconductor FUSB303 Type-C Port Controller Driver"
+	depends on TCPC_CLASS && I2C
+	help
+	  Say Y or M here to enable the FUSB303 Type-C port controller driver.
