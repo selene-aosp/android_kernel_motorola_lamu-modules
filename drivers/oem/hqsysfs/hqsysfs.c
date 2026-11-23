@@ -316,6 +316,7 @@ int hq_regiser_hw_info(enum hardware_id id, char *device_name)
 err:
 	return ret;
 }
+EXPORT_SYMBOL_GPL(hq_regiser_hw_info);
 
 #include <linux/proc_fs.h>
 #include <linux/of_gpio.h>

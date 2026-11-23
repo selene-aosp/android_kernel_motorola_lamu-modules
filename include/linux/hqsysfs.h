@@ -120,11 +120,27 @@ struct hw_info{
 
 
 
+#if IS_ENABLED(CONFIG_HQ_SYSFS_SUPPORT)
 int hq_regiser_hw_info(enum hardware_id id, char *device_name);
 int hq_deregister_hw_info(enum hardware_id id, char *device_name);
+int get_huaqin_pcba_config(void);
 int register_kboj_under_hqsysfs(struct kobject *kobj,
 				const struct kobj_type *ktype,
 				const char *fmt, ...);
+#else
+static inline int hq_regiser_hw_info(enum hardware_id id, char *device_name)
+{
+	return 0;
+}
+static inline int hq_deregister_hw_info(enum hardware_id id, char *device_name)
+{
+	return 0;
+}
+static inline int get_huaqin_pcba_config(void)
+{
+	return 0;
+}
+#endif
 
 
 #endif
