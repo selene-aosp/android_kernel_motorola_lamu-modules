@@ -734,47 +734,9 @@ err_fw_download:
 
 static int fts_read_file(char *file_name, u8 **file_buf)
 {
-	int ret = 0;
-	char file_path[FILE_NAME_LENGTH] = { 0 };
-	struct file *filp = NULL;
-	struct inode *inode;
-	loff_t pos;
-	loff_t file_len = 0;
-
-	if ((NULL == file_name) || (NULL == file_buf)) {
-		FTS_ERROR("filename/filebuf is NULL");
-		return -EINVAL;
-	}
-
-	snprintf(file_path, FILE_NAME_LENGTH, "%s%s", FTS_FW_BIN_FILEPATH, file_name);
-	filp = filp_open(file_path, O_RDONLY, 0);
-	if (IS_ERR(filp)) {
-		FTS_ERROR("open %s file fail", file_path);
-		return -ENOENT;
-	}
-
-#if 1
-	inode = filp->f_inode;
-#else
-	/* reserved for linux earlier verion */
-	inode = filp->f_dentry->d_inode;
-#endif
-
-	file_len = inode->i_size;
-	*file_buf = (u8 *)vmalloc(file_len);
-	if (NULL == *file_buf) {
-		FTS_ERROR("file buf malloc fail");
-		filp_close(filp, NULL);
-		return -ENOMEM;
-	}
-	pos = 0;
-	ret = kernel_read(filp, *file_buf, file_len, &pos);
-	if (ret < 0)
-		FTS_ERROR("read file fail");
-	FTS_INFO("file len:%d read len:%d pos:%d", (u32)file_len, ret, (u32)pos);
-	filp_close(filp, NULL);
-
-	return ret;
+	/* Direct VFS file reads (filp_open/kernel_read) are not permitted in GKI. */
+	FTS_ERROR("sdcard firmware file read is unsupported under GKI");
+	return -EOPNOTSUPP;
 }
 
 int fts_upgrade_bin(char *fw_name, bool force)
