@@ -161,7 +161,7 @@ int fusb30x_set_intrst(struct tcpc_device *tcpc_dev, bool en)
 	pr_info("%s: enter \n",__func__);
 	return 0;
 }
-#ifdef CONFIG_USB_POWER_DELIVERY
+#if IS_ENABLED(CONFIG_USB_POWER_DELIVERY)
 static int fusb30x_set_msg_header(
 	struct tcpc_device *tcpc, uint8_t power_role, uint8_t data_role)
 {
@@ -201,7 +201,7 @@ static int fusb30x_set_bist_carrier_mode(
 	pr_info("%s: enter \n",__func__);
 	return 0;
 }
-#ifdef CONFIG_USB_PD_RETRY_CRC_DISCARD
+#if CONFIG_USB_PD_RETRY_CRC_DISCARD
 static int fusb30x_retransmit(struct tcpc_device *tcpc)
 {
 	pr_info("%s: enter \n",__func__);
@@ -400,11 +400,7 @@ static int fusb30x_probe(struct i2c_client* client)
 	if (!desc)
 		return -ENOMEM;
 
-	desc->name = kzalloc(13, GFP_KERNEL);
-	if (!desc->name)
-		return -ENOMEM;
-
-	strcpy((char *)desc->name, "type_c_port0");
+	desc->name = "type_c_port0";
 	desc->role_def = TYPEC_ROLE_TRY_SRC;
 	desc->rp_lvl = TYPEC_CC_RP_1_5;
 	chip->tcpc_desc = desc;

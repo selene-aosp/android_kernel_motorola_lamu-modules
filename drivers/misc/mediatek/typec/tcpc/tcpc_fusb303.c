@@ -2465,17 +2465,18 @@ static int fusb303_probe(struct i2c_client *client)
 	if (!desc)
 		return -ENOMEM;
 
-	desc->name = kzalloc(13, GFP_KERNEL);
-	if (!desc->name)
-		return -ENOMEM;
-
-	strcpy((char *)desc->name, "type_c_port0");
+	desc->name = "type_c_port0";
 	desc->role_def = TYPEC_ROLE_TRY_SRC;
 	desc->rp_lvl = TYPEC_CC_RP_1_5;
 	chip->tcpc_desc = desc;
 	pr_err("fusb303 role = %d\n", desc->role_def);
 	chip->tcpc = tcpc_device_register(cdev,
 			desc, &fusb303_tcpc_ops, chip);
+	if (IS_ERR_OR_NULL(chip->tcpc)) {
+		dev_err(cdev, "%s: tcpc_device_register failed\n", __func__);
+		ret = -ENODEV;
+		goto err4;
+	}
 	chip->tcpc->typec_attach_old = TYPEC_UNATTACHED;
 	chip->tcpc->typec_attach_new = TYPEC_UNATTACHED;
 	ret = fusb303_init_gpio(chip);
@@ -2551,6 +2552,9 @@ static void fusb303_remove(struct i2c_client *client)
 #endif /* HAVE_DR */
 
 	cancel_delayed_work_sync(&chip->first_check_typec_work);
+
+	if (chip->tcpc)
+		tcpc_device_unregister(cdev, chip->tcpc);
 
 	fusb303_destory_device(cdev);
 
@@ -2631,10 +2635,11 @@ static const struct i2c_device_id fusb303_id_table[] = {
 };
 MODULE_DEVICE_TABLE(i2c, fusb303_id_table);
 #ifdef CONFIG_OF
-static struct of_device_id fusb303_match_table[] = {
+static const struct of_device_id fusb303_match_table[] = {
 	{.compatible = "on,fusb303",},
 	{},
 };
+MODULE_DEVICE_TABLE(of, fusb303_match_table);
 #else
 #define fusb303_match_table NULL
 #endif
