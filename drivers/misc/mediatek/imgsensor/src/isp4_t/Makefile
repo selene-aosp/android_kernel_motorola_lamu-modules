@@ -40,7 +40,7 @@ endif
 
 define add_subdrv
 $(eval subdrv-rpath = $1)
-$(eval include $(src)/$1/Makefile)
+$(eval include $(IMGSENSOR_DRIVER_PATH)/isp4_t/$1/Makefile)
 endef
 
 define FILTER_DRV
