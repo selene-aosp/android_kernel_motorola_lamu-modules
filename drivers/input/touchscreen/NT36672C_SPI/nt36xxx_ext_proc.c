@@ -224,7 +224,7 @@ static ssize_t nvt_max_power_switch_proc_write(struct file *filp, const char __u
 	int32_t ret;
 	int32_t tmp;
 	uint8_t max_power_switch;
-	char *tmp_buf;
+	char *tmp_buf = NULL;
 
 	NVT_LOG("++\n");
 
@@ -261,7 +261,8 @@ static ssize_t nvt_max_power_switch_proc_write(struct file *filp, const char __u
 	NVT_LOG("max_power_switch = %d\n", max_power_switch);
 
 	if (mutex_lock_interruptible(&ts->lock)) {
-		return -ERESTARTSYS;
+		ret = -ERESTARTSYS;
+		goto out;
 	}
 
 #if NVT_TOUCH_ESD_PROTECT
@@ -1175,7 +1176,7 @@ static ssize_t nvt_pf_switch_proc_write(struct file *filp, const char __user *bu
 	int32_t ret;
 	int32_t tmp;
 	uint8_t pf_switch;
-	char *tmp_buf;
+	char *tmp_buf = NULL;
 
 	NVT_LOG("++\n");
 
@@ -1212,7 +1213,8 @@ static ssize_t nvt_pf_switch_proc_write(struct file *filp, const char __user *bu
 	NVT_LOG("pf_switch = %d\n", pf_switch);
 
 	if (mutex_lock_interruptible(&ts->lock)) {
-		return -ERESTARTSYS;
+		ret = -ERESTARTSYS;
+		goto out;
 	}
 
 #if NVT_TOUCH_ESD_PROTECT
@@ -1358,7 +1360,7 @@ static ssize_t nvt_sensitivity_switch_proc_write(struct file *filp, const char _
 	int32_t ret;
 	int32_t tmp;
 	uint8_t sensitivity_switch;
-	char *tmp_buf;
+	char *tmp_buf = NULL;
 
 	NVT_LOG("++\n");
 
@@ -1395,7 +1397,8 @@ static ssize_t nvt_sensitivity_switch_proc_write(struct file *filp, const char _
 	NVT_LOG("sensitivity_switch = %d\n", sensitivity_switch);
 
 	if (mutex_lock_interruptible(&ts->lock)) {
-		return -ERESTARTSYS;
+		ret = -ERESTARTSYS;
+		goto out;
 	}
 
 #if NVT_TOUCH_ESD_PROTECT
@@ -1767,7 +1770,7 @@ static ssize_t nvt_charger_switch_proc_write(struct file *filp, const char __use
 	int32_t ret;
 	int32_t tmp;
 	uint8_t charger_switch;
-	char *tmp_buf;
+	char *tmp_buf = NULL;
 
 	NVT_LOG("++\n");
 
@@ -1803,7 +1806,8 @@ static ssize_t nvt_charger_switch_proc_write(struct file *filp, const char __use
 	NVT_LOG("charger_switch = %d\n", charger_switch);
 
 	if (mutex_lock_interruptible(&ts->lock)) {
-		return -ERESTARTSYS;
+		ret = -ERESTARTSYS;
+		goto out;
 	}
 
 #if NVT_TOUCH_ESD_PROTECT
@@ -2026,7 +2030,7 @@ static ssize_t nvt_pocket_palm_switch_proc_write(struct file *filp, const char _
 	int32_t ret;
 	int32_t tmp;
 	uint8_t pocket_palm_switch;
-	char *tmp_buf;
+	char *tmp_buf = NULL;
 
 	NVT_LOG("++\n");
 
@@ -2062,7 +2066,8 @@ static ssize_t nvt_pocket_palm_switch_proc_write(struct file *filp, const char _
 	NVT_LOG("pocket_palm_switch = %d\n", pocket_palm_switch);
 
 	if (mutex_lock_interruptible(&ts->lock)) {
-		return -ERESTARTSYS;
+		ret = -ERESTARTSYS;
+		goto out;
 	}
 
 #if NVT_TOUCH_ESD_PROTECT
