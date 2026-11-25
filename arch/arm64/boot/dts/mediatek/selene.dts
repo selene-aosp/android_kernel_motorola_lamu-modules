@@ -15,41 +15,6 @@
 #include <dt-bindings/pinctrl/mt65xx.h>
 #include "mediatek/cust_mt6768_touch_1080x2400.dtsi"
 
-/ {
-	selene_battery: battery {
-		compatible = "simple-battery";
-		constant-charge-current-max-microamp = <1800000>;
-		constant-charge-voltage-max-microvolt = <4450000>;
-		precharge-current-microamp = <200000>;
-		charge-term-current-microamp = <200000>;
-	};
-
-	board_id: board_id {
-		compatible = "xiaomi,selene";
-		io-channels = <&auxadc 3>;
-		io-channel-names = "board_id-channel";
-		hw_id-gpios = <&pio 158 0>;
-		board_id2-gpios = <&pio 5 0>;
-		board_id3-gpios = <&pio 6 0>;
-		status = "okay";
-	};
-
-	simtray_status: simtray-status {
-		compatible = "xiaomi,simtray-status";
-		status-gpios = <&pio 47 0>;
-		status = "okay";
-	};
-
-	flashlights_led191: flashlights_led191 {
-		compatible = "mediatek,flashlights_led191";
-		pinctrl-names = "default", "hwen_high", "hwen_low";
-		pinctrl-0 = <&flashlight_pins_default>;
-		pinctrl-1 = <&flashlight_pins_en_output1>;
-		pinctrl-2 = <&flashlight_pins_en_output0>;
-		status = "okay";
-	};
-};
-
 &reserved_memory {
 	reserve-memory-scp_share {
 		compatible = "mediatek,reserve-memory-scp_share";
@@ -82,6 +47,39 @@
 };
 
 &odm {
+	selene_battery: battery {
+		compatible = "simple-battery";
+		constant-charge-current-max-microamp = <1800000>;
+		constant-charge-voltage-max-microvolt = <4450000>;
+		precharge-current-microamp = <200000>;
+		charge-term-current-microamp = <200000>;
+	};
+
+	board_id: board_id {
+		compatible = "xiaomi,selene";
+		io-channels = <&auxadc 3>;
+		io-channel-names = "board_id-channel";
+		hw_id-gpios = <&pio 158 0>;
+		board_id2-gpios = <&pio 5 0>;
+		board_id3-gpios = <&pio 6 0>;
+		status = "okay";
+	};
+
+	simtray_status: simtray-status {
+		compatible = "xiaomi,simtray-status";
+		status-gpios = <&pio 47 0>;
+		status = "okay";
+	};
+
+	flashlights_led191: flashlights_led191 {
+		compatible = "mediatek,flashlights_led191";
+		pinctrl-names = "default", "hwen_high", "hwen_low";
+		pinctrl-0 = <&flashlight_pins_default>;
+		pinctrl-1 = <&flashlight_pins_en_output1>;
+		pinctrl-2 = <&flashlight_pins_en_output0>;
+		status = "okay";
+	};
+
 	led0: led@0 {
 		compatible = "mediatek,red";
 		led_mode = <0>;
