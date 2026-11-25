@@ -43,6 +43,12 @@ static ssize_t tcpc_store_property(struct device *dev,
 struct class *tcpc_class;
 EXPORT_SYMBOL_GPL(tcpc_class);
 
+/* Type-C state shared with the Xiaomi FUSB302B/FUSB303 port drivers */
+uint8_t typec_cc_orientation;
+EXPORT_SYMBOL_GPL(typec_cc_orientation);
+bool g_pd_is_present;
+EXPORT_SYMBOL_GPL(g_pd_is_present);
+
 static int bootmode;
 
 static struct device_type tcpc_dev_type;
