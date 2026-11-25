@@ -380,6 +380,13 @@ static int ktd3137_probe(struct i2c_client *client)
 		return -ENOMEM;
 
 	ktd->dev = dev;
+	/*
+	 * Xiaomi's DT lists the KTD3137 at 0x37, but the chip answers at 0x36
+	 * (device ID 0x18 = bklic 24). The 4.19 ktd3136_bl.c overrides the
+	 * address the same way.
+	 */
+	if (client->addr == 0x37)
+		client->addr = 0x36;
 	mutex_init(&ktd->lock);
 	INIT_DELAYED_WORK(&ktd->status_work, ktd3137_status_work);
 	INIT_DELAYED_WORK(&ktd->flash_off_work, ktd3137_flash_off_work);
