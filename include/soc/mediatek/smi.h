@@ -35,8 +35,6 @@ enum smi_real_time_type {
 
 extern struct mtk_smi_lock smi_lock;
 
-#if IS_ENABLED(CONFIG_DEVICE_MODULES_MTK_SMI)
-
 #define MTK_SMI_MMU_EN(port)		BIT(port)
 #define TRIGGER_SMI_HANG_DETECT		(0xff)
 #define TRIGGER_SMI_FORCE_ALL_ON	(0xfe)
@@ -47,6 +45,8 @@ struct mtk_smi_larb_iommu {
 	unsigned int   mmu;
 	unsigned char  bank[64];
 };
+
+#if IS_ENABLED(CONFIG_DEVICE_MODULES_MTK_SMI)
 int mtk_smi_driver_register_notifier(struct notifier_block *nb);
 int mtk_smi_driver_unregister_notifier(struct notifier_block *nb);
 void mtk_smi_common_bw_set(struct device *dev, const u32 port, const u32 val);
@@ -106,7 +106,10 @@ mtk_smi_larb_bw_set(struct device *dev, const u32 port, const u32 val) { }
 static inline void
 mtk_smi_set_hrt_perm(struct device *dev, const u32 port, bool is_hrt) { }
 static inline
-int mtk_smi_larb_bw_thr(struct device *larbdev, const u32 port, bool is_bw_thr) { }
+int mtk_smi_larb_bw_thr(struct device *larbdev, const u32 port, bool is_bw_thr)
+{
+	return 0;
+}
 static inline void
 mtk_smi_larb_port_dis_ultra(struct device *dev, const u32 port, bool is_dis_ultra) { }
 static inline s32 mtk_smi_dbg_hang_detect(char *user)
