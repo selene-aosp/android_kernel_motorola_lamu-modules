@@ -10,6 +10,7 @@
 #include <linux/of_device.h>
 #include <linux/of_gpio.h>
 #include <linux/gpio.h>
+#include <linux/gpio/consumer.h>
 #include <linux/interrupt.h>
 #include <linux/of_irq.h>
 #include <linux/power_supply.h>
@@ -96,8 +97,8 @@ FSC_S32 fusb_InitializeGPIO(void)
 
 #ifdef FSC_DEBUG
     /* Export to sysfs */
-    gpio_export(chip->gpio_IntN, false);
-    gpio_export_link(&chip->client->dev, FUSB_DT_GPIO_INTN, chip->gpio_IntN);
+    gpiod_export(gpio_to_desc(chip->gpio_IntN), false);
+    gpiod_export_link(&chip->client->dev, FUSB_DT_GPIO_INTN, gpio_to_desc(chip->gpio_IntN));
 #endif // FSC_DEBUG
 
     pr_info("FUSB  %s - INT_N GPIO initialized as pin '%d'\n", __func__, chip->gpio_IntN);
@@ -130,8 +131,8 @@ FSC_S32 fusb_InitializeGPIO(void)
 
 #ifdef FSC_DEBUG
     // Export to sysfs
-    gpio_export(chip->gpio_VBus5V, false);
-    gpio_export_link(&chip->client->dev, FUSB_DT_GPIO_VBUS_5V, chip->gpio_VBus5V);
+    gpiod_export(gpio_to_desc(chip->gpio_VBus5V), false);
+    gpiod_export_link(&chip->client->dev, FUSB_DT_GPIO_VBUS_5V, gpio_to_desc(chip->gpio_VBus5V));
 #endif // FSC_DEBUG
 
     pr_info("FUSB  %s - VBus 5V initialized as pin '%d' and is set to '%d'\n", __func__, chip->gpio_VBus5V, chip->gpio_VBus5V_value ? 1 : 0);
@@ -226,8 +227,8 @@ FSC_S32 fusb_InitializeGPIO(void)
         }
 
         // Export to sysfs
-        gpio_export(chip->dbg_gpio_StateMachine, true); // Allow direction to change to provide max debug flexibility
-        gpio_export_link(&chip->client->dev, FUSB_DT_GPIO_DEBUG_SM_TOGGLE, chip->dbg_gpio_StateMachine);
+        gpiod_export(gpio_to_desc(chip->dbg_gpio_StateMachine), true); // Allow direction to change to provide max debug flexibility
+        gpiod_export_link(&chip->client->dev, FUSB_DT_GPIO_DEBUG_SM_TOGGLE, gpio_to_desc(chip->dbg_gpio_StateMachine));
     }
 #endif  // FSC_DEBUG
 #endif
@@ -436,7 +437,7 @@ void fusb_GPIO_Cleanup(void)
     if (gpio_is_valid(chip->gpio_IntN))
     {
 #ifdef FSC_DEBUG
-        gpio_unexport(chip->gpio_IntN);
+        gpiod_unexport(gpio_to_desc(chip->gpio_IntN));
 #endif // FSC_DEBUG
 
         gpio_free(chip->gpio_IntN);
@@ -445,7 +446,7 @@ void fusb_GPIO_Cleanup(void)
     if (gpio_is_valid(chip->gpio_VBus5V))
     {
 #ifdef FSC_DEBUG
-        gpio_unexport(chip->gpio_VBus5V);
+        gpiod_unexport(gpio_to_desc(chip->gpio_VBus5V));
 #endif // FSC_DEBUG
 
         gpio_free(chip->gpio_VBus5V);
@@ -459,7 +460,7 @@ void fusb_GPIO_Cleanup(void)
 #ifdef FSC_DEBUG
     if (gpio_is_valid(chip->dbg_gpio_StateMachine))
     {
-        gpio_unexport(chip->dbg_gpio_StateMachine);
+        gpiod_unexport(gpio_to_desc(chip->dbg_gpio_StateMachine));
         gpio_free(chip->dbg_gpio_StateMachine);
     }
 #endif  // FSC_DEBUG
