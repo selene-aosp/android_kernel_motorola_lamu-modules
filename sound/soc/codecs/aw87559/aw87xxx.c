@@ -1454,8 +1454,6 @@ static int aw87xxx_i2c_probe(struct i2c_client *client)
 	return 0;
 
  exit_i2c_check_id_failed:
-	if (gpio_is_valid(aw87xxx->reset_gpio))
-		devm_gpio_free(&client->dev, aw87xxx->reset_gpio);
  exit_devm_kzalloc_failed:
  exit_check_functionality_failed:
 	return ret;
@@ -1464,9 +1462,6 @@ static int aw87xxx_i2c_probe(struct i2c_client *client)
 static void aw87xxx_i2c_remove(struct i2c_client *client)
 {
 	struct aw87xxx *aw87xxx = i2c_get_clientdata(client);
-
-	if (gpio_is_valid(aw87xxx->reset_gpio))
-		devm_gpio_free(&client->dev, aw87xxx->reset_gpio);
 
 	list_del(&aw87xxx->list);
 	devm_kfree(&client->dev, aw87xxx);
