@@ -366,14 +366,7 @@ FSC_BOOL fusb_GPIO_Get_IntN(void)
         * If your system routes GPIO calls through a queue of some kind, then
         * it may need to be able to sleep. If so, this call must be used.
         */
-        if (gpio_cansleep(chip->gpio_IntN))
-        {
-            ret = !gpio_get_value_cansleep(chip->gpio_IntN);
-        }
-        else
-        {
-            ret = !gpio_get_value(chip->gpio_IntN); // Int_N is active low
-        }
+        ret = !gpio_get_value_cansleep(chip->gpio_IntN); // Int_N is active low
         return (ret != 0);
     }
 }
