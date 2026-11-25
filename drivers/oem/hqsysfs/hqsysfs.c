@@ -157,6 +157,7 @@ int register_kboj_under_hqsysfs(struct kobject *kobj,
 	return kobject_init_and_add(kobj, ktype, &(huaqin_hw_device->kobj),
 				    "%s", fmt);
 }
+EXPORT_SYMBOL_GPL(register_kboj_under_hqsysfs);
 
 static int __init create_sysfs(void)
 {
@@ -319,6 +320,7 @@ err:
 EXPORT_SYMBOL_GPL(hq_regiser_hw_info);
 
 #include <linux/proc_fs.h>
+#include <linux/of.h>
 #include <linux/of_gpio.h>
 #include <linux/gpio.h>
 #define PROC_BOOT_REASON_FILE "boot_status"
@@ -347,15 +349,32 @@ static const struct proc_ops boot_reason_proc_ops = {
 	.proc_release = single_release,
 };
 
-static int __init get_boot_rease(char *str)
+/*
+ * __setup() is not available to modules, look for the boot reason in
+ * /chosen/bootargs instead.
+ */
+static void __init get_boot_reason(void)
 {
-	if (strcmp("boot_with_factory", str) == 0) {
-		boot_into_factory = 1;
+	static const char key[] = "androidboot.boot_reason=boot_with_factory";
+	struct device_node *np;
+	const char *bootargs, *p;
+
+	np = of_find_node_by_path("/chosen");
+	if (!np)
+		return;
+
+	if (!of_property_read_string(np, "bootargs", &bootargs)) {
+		for (p = bootargs; (p = strstr(p, key)); p += sizeof(key) - 1) {
+			if ((p == bootargs || p[-1] == ' ') &&
+			    (p[sizeof(key) - 1] == ' ' || !p[sizeof(key) - 1])) {
+				boot_into_factory = 1;
+				break;
+			}
+		}
 	}
 
-	return 0;
+	of_node_put(np);
 }
-__setup("androidboot.boot_reason=", get_boot_rease);
 
 
 static int sdc_detect_proc_show(struct seq_file *file, void *data)
@@ -394,6 +413,7 @@ static int __init hq_harware_init(void)
 	/* create sysfs entry at /sys/class/huaqin/interface/hw_info */
 	create_sysfs();
 
+	get_boot_reason();
 	boot_reason_proc = proc_create(PROC_BOOT_REASON_FILE, 0644, NULL, &boot_reason_proc_ops);
 
 	if (boot_reason_proc == NULL) {

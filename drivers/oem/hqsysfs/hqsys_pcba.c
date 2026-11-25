@@ -595,46 +595,51 @@ const char *get_huaqin_pcba_name(void)
 		return pcba_lookup(pcba_merlin, ARRAY_SIZE(pcba_merlin), config);
 	}
 }
+EXPORT_SYMBOL_GPL(get_huaqin_pcba_name);
 
 /* ------------------------------------------------------------------------- */
 /* Setup / drivers                                                            */
 /* ------------------------------------------------------------------------- */
 
-static int __init hq_pcba_config_setup(char *p)
+/*
+ * early_param() is not available to modules, so pick the values LK
+ * passes on the command line up from /chosen/bootargs instead.
+ */
+static void __init hq_pcba_bootarg_int(const char *bootargs, const char *key,
+				       int *val)
 {
-	if (kstrtoint(p, 10, &pcba_config_arg)) {
-		pr_err("[%s]: invalid pcba_config: %s\n", __func__, p);
-		return -EINVAL;
+	size_t len = strlen(key);
+	const char *p = bootargs;
+
+	while ((p = strstr(p, key))) {
+		if ((p == bootargs || p[-1] == ' ') && p[len] == '=') {
+			if (sscanf(p + len + 1, "%d", val) == 1)
+				pr_info("[%s]: %s = %d\n", __func__, key, *val);
+			else
+				pr_err("[%s]: invalid %s\n", __func__, key);
+			return;
+		}
+		p += len;
+	}
+}
+
+static void __init hq_pcba_parse_bootargs(void)
+{
+	struct device_node *np;
+	const char *bootargs;
+
+	np = of_find_node_by_path("/chosen");
+	if (!np)
+		return;
+
+	if (!of_property_read_string(np, "bootargs", &bootargs)) {
+		hq_pcba_bootarg_int(bootargs, "pcba_config", &pcba_config_arg);
+		hq_pcba_bootarg_int(bootargs, "pcba_stage", &pcba_stage_arg);
+		hq_pcba_bootarg_int(bootargs, "pcba_count", &pcba_count_arg);
 	}
 
-	pr_info("[%s]: pcba_config = %d\n", __func__, pcba_config_arg);
-	return 0;
+	of_node_put(np);
 }
-early_param("pcba_config", hq_pcba_config_setup);
-
-static int __init hq_pcba_stage_setup(char *p)
-{
-	if (kstrtoint(p, 10, &pcba_stage_arg)) {
-		pr_err("[%s]: invalid pcba_stage: %s\n", __func__, p);
-		return -EINVAL;
-	}
-
-	pr_info("[%s]: pcba_stage = %d\n", __func__, pcba_stage_arg);
-	return 0;
-}
-early_param("pcba_stage", hq_pcba_stage_setup);
-
-static int __init hq_pcba_count_setup(char *p)
-{
-	if (kstrtoint(p, 10, &pcba_count_arg)) {
-		pr_err("[%s]: invalid pcba_count: %s\n", __func__, p);
-		return -EINVAL;
-	}
-
-	pr_info("[%s]: pcba_count = %d\n", __func__, pcba_count_arg);
-	return 0;
-}
-early_param("pcba_count", hq_pcba_count_setup);
 
 static int hq_board_id_probe(struct platform_device *pdev)
 {
@@ -700,6 +705,8 @@ static struct platform_driver boardId_driver = {
 static int __init huaqin_pcba_early_init(void)
 {
 	int ret;
+
+	hq_pcba_parse_bootargs();
 
 	pr_info("[%s] start to register board-id drivers\n", __func__);
 
