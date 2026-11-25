@@ -118,7 +118,7 @@
 #define FTS_SIZE_DEFAULT						15
 #define FTS_TP_ADD							  1
 #define FOCAL_LOCKDOWN							1
-#define FTS_TP_DATA_DUMP_EN                     //create procfs /proc/tp_data_dump
+/* #define FTS_TP_DATA_DUMP_EN */             /* needs focaltech_test, not ported */
 #if FOCAL_LOCKDOWN
 #define TP_LOCKDOWN_INFO "tp_lockdown_info"
 int fts_palm_sensor_cmd(int);
