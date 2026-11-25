@@ -1527,6 +1527,7 @@ void PolicySourceSendDRSwap(struct Port *port)
                     }
 					notify_observers(DATA_ROLE, port->I2cAddr, NULL);
                     /* Fall through */
+                    fallthrough;
                 case CMTReject:
                     SetPEState(port, peSourceReady);
                     break;
@@ -1740,6 +1741,7 @@ void PolicySourceSendVCONNSwap(struct Port *port)
             port->PEIdle = TRUE;
             break;
         }
+        fallthrough;
     default:
        PolicySendCommand(port, CMTPS_RDY, peSourceReady, 0, SOP_TYPE_SOP);
        break;
@@ -1861,6 +1863,7 @@ void PolicySourceEvaluateVCONNSwap(struct Port *port)
             port->PEIdle = TRUE;
             break;
         }
+        fallthrough;
     default:
         PolicySendCommand(port, CMTPS_RDY, peSourceReady, 0,
                           port->ProtocolMsgRxSop);
@@ -3300,6 +3303,7 @@ void PolicySinkSendDRSwap(struct Port *port)
                     }
 					notify_observers(DATA_ROLE, port->I2cAddr, NULL);
                     /* Fall through */
+                    fallthrough;
                 case CMTReject:
                     SetPEState(port, peSinkReady);
                     break;
@@ -3520,6 +3524,7 @@ void PolicySinkSendVCONNSwap(struct Port *port)
             port->PEIdle = TRUE;
             break;
         }
+        fallthrough;
     default:
         PolicySendCommand(port, CMTPS_RDY, peSinkReady, 0, SOP_TYPE_SOP);
         break;
@@ -3646,6 +3651,7 @@ void PolicySinkEvaluateVCONNSwap(struct Port *port)
             port->PEIdle = TRUE;
             break;
         }
+        fallthrough;
     default:
         PolicySendCommand(port, CMTPS_RDY, peSinkReady, 0, SOP_TYPE_SOP);
         break;
@@ -4537,6 +4543,7 @@ void PolicyGivePPSStatus(struct Port *port)
 
         port->PolicySubIndex++;
         /* Fall through */
+        fallthrough;
     case 1:
         PolicySendData(port, EXTPPSStatus, ppsstatus.byte, 4,
                        port->PolicyIsSource ? peSourceReady : peSinkReady, 0,
