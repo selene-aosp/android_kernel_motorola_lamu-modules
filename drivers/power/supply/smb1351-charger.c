@@ -616,13 +616,18 @@ static enum power_supply_property smb1351_usb_properties[] = {
 	POWER_SUPPLY_PROP_CONSTANT_CHARGE_VOLTAGE_MAX,
 };
 
+static const enum power_supply_usb_type smb1351_usb_types[] = {
+	POWER_SUPPLY_USB_TYPE_UNKNOWN,
+	POWER_SUPPLY_USB_TYPE_SDP,
+	POWER_SUPPLY_USB_TYPE_DCP,
+	POWER_SUPPLY_USB_TYPE_CDP,
+};
+
 static const struct power_supply_desc smb1351_usb_desc = {
 	.name			= "smb1351-usb",
 	.type			= POWER_SUPPLY_TYPE_USB,
-	.usb_types		= BIT(POWER_SUPPLY_USB_TYPE_UNKNOWN) |
-				  BIT(POWER_SUPPLY_USB_TYPE_SDP) |
-				  BIT(POWER_SUPPLY_USB_TYPE_DCP) |
-				  BIT(POWER_SUPPLY_USB_TYPE_CDP),
+	.usb_types		= smb1351_usb_types,
+	.num_usb_types		= ARRAY_SIZE(smb1351_usb_types),
 	.properties		= smb1351_usb_properties,
 	.num_properties		= ARRAY_SIZE(smb1351_usb_properties),
 	.get_property		= smb1351_usb_get_property,
