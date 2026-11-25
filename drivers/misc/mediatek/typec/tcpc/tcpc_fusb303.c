@@ -667,11 +667,7 @@ bool platform_get_device_irq_state(struct fusb303_chip *chip)
 		pr_err("%s Error: Chip structure is NULL!\n", __func__);
 		return false;
 	} else {
-		if (gpio_cansleep(chip->pdata->int_gpio)) {
-			rc = !gpio_get_value_cansleep(chip->pdata->int_gpio);
-		} else {
-			rc = !gpio_get_value(chip->pdata->int_gpio);
-		}
+		rc = !gpio_get_value_cansleep(chip->pdata->int_gpio);
 		dev_info(cdev, "%s finish, state=%d\n", __func__, rc);
 		return (rc != 0);
 	}
