@@ -25,6 +25,14 @@
 	vsram_gpu-supply = <&mt_pmic_vsram_gpu_ldo_reg>;
 };
 
+&mgm {
+	/*
+	 * The r56p0 kbase driver of selene has no physical memory group
+	 * manager, and would defer its probe forever waiting for one.
+	 */
+	status = "disabled";
+};
+
 &utos {
 	/*
 	 * selene runs the Microtrust TEE. The 6.6 isee driver only registers
