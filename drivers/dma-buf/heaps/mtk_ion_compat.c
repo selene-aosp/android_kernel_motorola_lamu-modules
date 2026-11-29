@@ -33,6 +33,7 @@
 #define ION_HEAP_TYPE_SYSTEM		0
 #define ION_HEAP_TYPE_SYSTEM_CONTIG	1
 #define ION_HEAP_TYPE_MULTIMEDIA	10
+#define ION_HEAP_TYPE_FB		11
 #define ION_HEAP_TYPE_MM_FOR_CAMERA	12
 
 struct ion_allocation_data {
@@ -300,6 +301,13 @@ static struct ion_compat_heap ion_compat_heaps[] = {
 		.name = "ion_mm_heap",
 		.type = ION_HEAP_TYPE_MULTIMEDIA,
 		.id = ION_HEAP_TYPE_MULTIMEDIA,
+		.dma_heap = "mtk_mm",
+		.dma_heap_uncached = "mtk_mm-uncached",
+	}, {
+		/* gralloc takes the buffers of HW_FB usage from here */
+		.name = "ion_fb_heap",
+		.type = ION_HEAP_TYPE_FB,
+		.id = ION_HEAP_TYPE_FB,
 		.dma_heap = "mtk_mm",
 		.dma_heap_uncached = "mtk_mm-uncached",
 	}, {
