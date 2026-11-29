@@ -20,6 +20,11 @@
 	regulator-always-on;
 };
 
+&gpufreq {
+	vgpu-supply = <&mt_pmic_vgpu_buck_reg>;
+	vsram_gpu-supply = <&mt_pmic_vsram_gpu_ldo_reg>;
+};
+
 &utos {
 	/*
 	 * selene runs the Microtrust TEE. The 6.6 isee driver only registers
