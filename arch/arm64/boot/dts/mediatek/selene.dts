@@ -15,6 +15,11 @@
 #include <dt-bindings/pinctrl/mt65xx.h>
 #include "mediatek/cust_mt6768_touch_1080x2400.dtsi"
 
+&mt_pmic_vdram2_ldo_reg {
+	/* VDDQ of the LPDDR4X */
+	regulator-always-on;
+};
+
 &utos {
 	/*
 	 * selene runs the Microtrust TEE. The 6.6 isee driver only registers
