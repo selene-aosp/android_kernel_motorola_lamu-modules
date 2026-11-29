@@ -15,6 +15,14 @@
 #include <dt-bindings/pinctrl/mt65xx.h>
 #include "mediatek/cust_mt6768_touch_1080x2400.dtsi"
 
+&utos {
+	/*
+	 * selene runs the Microtrust TEE. The 6.6 isee driver only registers
+	 * its devices when this is set; newer LKs add it, selene's does not.
+	 */
+	microtrust,real-drv = <1>;
+};
+
 &reserved_memory {
 	reserve-memory-scp_share {
 		compatible = "mediatek,reserve-memory-scp_share";
