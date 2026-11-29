@@ -4065,8 +4065,18 @@ irqreturn_t mtk_dsi_irq_status(int irq, void *dev_id)
 
 	mtk_crtc = comp->mtk_crtc;
 	if (!mtk_crtc) {
-		DDPPR_ERR("%s mtk_crtc is NULL\n", __func__);
-		ret = IRQ_NONE;
+		/*
+		 * The DSI is not part of a CRTC, e.g. it did not bind because no
+		 * panel is attached, but the bootloader left it running with
+		 * interrupts enabled. Nothing will ever handle them, and as the
+		 * status is not cleared the line keeps firing. Mask and clear the
+		 * interrupts so that they cannot storm.
+		 */
+		writel(0, dsi->regs + DSI_INTEN);
+		writel(0, dsi->regs + DSI_INTSTA);
+		if (__ratelimit(&print_rate))
+			DDPPR_ERR("%s mtk_crtc is NULL, masking DSI interrupts\n", __func__);
+		ret = IRQ_HANDLED;
 		goto out;
 	}
 
