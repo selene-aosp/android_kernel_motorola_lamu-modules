@@ -873,6 +873,14 @@
 	};
 };
 
+&dispsys_config {
+	/*
+	 * Drive the panel from OVL0 alone: the default OVL0_2L -> RSZ0 ->
+	 * OVL0 path stalls after the first display power cycle.
+	 */
+	mediatek,single-ovl-path;
+};
+
 #include "mediatek/selene/cust.dtsi"
 #include "mediatek/selene/dtbo-4.19-stubs.dtsi"
 #include "mediatek/selene/sysirq.dtsi"
