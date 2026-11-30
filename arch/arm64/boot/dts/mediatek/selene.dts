@@ -827,6 +827,9 @@
 	panel2@1 {
 		compatible = "k19a_43_02_0b_dsc_vdo,lcm";
 		lk-lcm-name = "43_02_0b";
+		/* as the selene 4.19 kernel clocks the MT6382 for this panel */
+		bdg-mm-clk = <405>;
+		bdg-rxtx-ratio = <232>;
 		reg = <1>;
 		reset-gpios = <&pio 45 0>;
 		bias-gpios = <&pio 165 0>, <&pio 169 0>;
