@@ -24,3 +24,11 @@
 		alloc-ranges = <0 0x40000000 0 0x50000000>;
 	};
 };
+
+&odm {
+	simtray_status: simtray-status {
+		compatible = "xiaomi,simtray-status";
+		status-gpios = <&pio 47 0>;
+		status = "okay";
+	};
+}
