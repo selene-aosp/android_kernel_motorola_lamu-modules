@@ -1,6 +1,6 @@
 menuconfig MATCH_XIAOMI
 	tristate "Xiaomi Specific Patches on kernel"
-	help
+help
 	  Enable Xiaomi specific kernel patches.
 
 if MATCH_XIAOMI
@@ -12,3 +12,11 @@ config MATCH_XIAOMI_SELENE
 	  Enable kernel patches specific to selene (K19A).
 
 endif # MATCH_XIAOMI
+
+config HQ_SYSFS_SUPPORT
+	tristate "Huaqin Sysfs Driver"
+	depends on MATCH_XIAOMI
+	default n
+	help
+	  Huaqin Sysfs information driver includes specific information about
+	  hardware info and other info for HQ tools

@@ -31,4 +31,14 @@
 		status-gpios = <&pio 47 0>;
 		status = "okay";
 	};
+
+    board_id: board_id {
+		compatible = "xiaomi,selene";
+		io-channels = <&auxadc 3>;
+		io-channel-names = "board_id-channel";
+		hw_id-gpios = <&pio 158 0>;
+		board_id2-gpios = <&pio 5 0>;
+		board_id3-gpios = <&pio 6 0>;
+		status = "okay";
+	};
 }
