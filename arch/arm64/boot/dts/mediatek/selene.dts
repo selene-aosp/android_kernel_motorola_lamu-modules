@@ -189,6 +189,27 @@
 	#address-cells = <1>;
 	#size-cells = <0>;
 
+    /* For EOS */
+    smb1351_chg: smb1351-charger@55 {
+		compatible = "qcom,smb1351-charger";
+		reg = <0x55>;
+		status = "okay";
+		interrupt-parent = <&pio>;
+		interrupts = <20 IRQ_TYPE_EDGE_FALLING 20 0>;
+		monitored-battery = <&selene_battery>;
+		input-current-limit-microamp = <2000000>;
+		qcom,recharge-disabled;
+		qcom,bc12_supported;
+		charger_name = "primary_chg";
+		ichg = <1800000>;
+		mivr = <4500000>;
+		cv = <4396000>;
+		ieoc = <200000>;
+		safety_timer = <12>;
+		en_st;
+		en_wdt;
+	};
+
 	bq2589x_chg: bq2589x-charger@6a {
 		status = "okay";
 		compatible = "syv,syv6970QCC"; /* PN = (0x0c & 0x38) >> 3 = 0x08 >> 3 = 0x01, ti,bq25890 is default */
