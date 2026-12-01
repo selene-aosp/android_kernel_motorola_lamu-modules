@@ -119,3 +119,68 @@
         ldoen-gpios = <&pio 178 0>;
     };
 };
+
+&mtk_leds {
+	compatible = "mediatek,disp-leds";
+	backlight {
+		led_mode = <4>;
+		/* 11-bit backlight */
+		max-brightness = <2047>;
+		max-hw-brightness = <2047>;
+	};
+};
+
+/* Display backlight */
+&i2c0 {
+	#address-cells = <1>;
+	#size-cells = <0>;
+
+	lm3697@36 {
+		compatible = "ti,lm3697";
+		reg = <0x36>;
+		status = "okay";
+		enable-gpios = <&pio 160 0>;
+
+		backlight {
+			compatible = "ti,lm3697-backlight";
+
+			lcd {
+				led-sources = <0 1 2>;
+				ramp-up-msec = <200>;
+				ramp-down-msec = <200>;
+				pwm-period = <0>;
+				default-brightness-level = <255>;
+			};
+		};
+
+		fault-monitor {
+			compatible = "ti,lm3697-fault-monitor";
+		};
+	};
+
+	ktd@37 {
+		compatible = "ktd,ktd3137";
+		reg = <0x37>;
+		status = "okay";
+		/* ktd,pwm-mode; */
+		ktd,using-lsb = <1>;
+		ktd,pwm-frequency = <100>;
+		ktd,bl-fscal-led = <0x98>; /* default 20.2mA */
+		ktd,turn-on-ramp = <0>;
+		ktd,turn-off-ramp = <0>;
+		ktd,pwm-trans-dim = <0>;
+		ktd,i2c-trans-dim = <0>;
+		ktd,bl-channel = <2>;
+		ktd,ovp-level = <32>; /* default 32V */
+		ktd,switching-frequency = <1000>; /* default 1000kHz */
+		ktd,inductor-current = <2600>; /* default 2600mA */
+		ktd,linear_ramp = <1>;
+		ktd,linear_backlight = <1>;
+	};
+
+	lcd_bias@3e {
+		compatible = "mediatek,lcd_bias";
+		reg = <0x3e>;
+		status = "okay";
+	};
+};
