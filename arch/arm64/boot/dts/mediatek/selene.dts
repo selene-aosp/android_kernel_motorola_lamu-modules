@@ -184,3 +184,92 @@
 		status = "okay";
 	};
 };
+
+&i2c7 {
+	#address-cells = <1>;
+	#size-cells = <0>;
+
+	bq2589x_chg: bq2589x-charger@6a {
+		status = "okay";
+		compatible = "syv,syv6970QCC"; /* PN = (0x0c & 0x38) >> 3 = 0x08 >> 3 = 0x01, ti,bq25890 is default */
+		reg = <0x6a>;
+		charger_name = "primary_chg";
+		interrupt-parent = <&pio>;
+		interrupts = <20 IRQ_TYPE_EDGE_FALLING 20 0>;
+		ti,irq-gpio = <&pio 20 0>;
+		ti,chg-en-gpio = <&pio 152 0>;
+		ti,bq2589x,charge-detect-enable;
+		interrupt-names = "chr_stat";
+
+		bq2589x_otg_vbus: usb-otg-vbus {
+			regulator-compatible = "usb-otg-vbus";
+			regulator-name = "usb-otg-vbus";
+			regulator-min-microvolt = <5000000>;
+			regulator-max-microvolt = <5000000>;
+		};
+	};
+};
+
+&mtk_gauge {
+	charger = <&bq2589x_chg>;
+};
+
+&battery_manager {
+	charger = <&bq2589x_chg>;
+};
+
+&mtk_ctd {
+	bc12-psy-port0 = <&bq2589x_chg>;
+};
+
+&extcon_usb {
+	charger = <&bq2589x_chg>;
+	vbus-supply = <&bq2589x_otg_vbus>;
+};
+
+&lk_charger {
+	/* charging current */
+	ac_charger_current = <2050000>;
+	non_std_ac_charger_current = <1000000>;
+
+	/* battery temperature protection */
+	temp_t5_threshold = <60>;
+	temp_t4_threshold = <45>;
+	temp_t3_threshold = <10>;
+	temp_t2_threshold = <5>;
+    temp_t1_threshold = <0>;
+};
+
+&charger {
+	charger = <&bq2589x_chg>;
+
+	/* common */
+    battery_cv = <4460000>;
+	/* charging current */
+	usb_charger_current = <500000>;
+	ac_charger_current = <2050000>;
+	ac_charger_input_current = <3200000>;
+	charging_host_charger_current = <1500000>;
+
+
+	/* sw jeita */
+	enable_sw_jeita;
+	temp_t4_thres = <60>;
+	temp_t4_thres_minus_x_degree = <58>;
+	temp_t3_thres = <48>;
+	temp_t3_thres_minus_x_degree = <48>;
+	temp_t2_thres = <10>;
+	temp_t2_thres_plus_x_degree = <16>;
+	temp_t1_thres = <0>;
+	temp_t1_thres_plus_x_degree = <6>;
+	temp_t0_thres = <0>;
+	temp_t0_thres_plus_x_degree = <0>;
+	temp_neg_10_thres = <0>;
+
+	/* battery temperature protection */
+	enable_min_charge_temp;
+	min_charge_temp = <0>;
+	min_charge_temp_plus_x_degree = <6>;
+	max_charge_temp = <60>;
+	max_charge_temp_minus_x_degree = <57>;
+};
