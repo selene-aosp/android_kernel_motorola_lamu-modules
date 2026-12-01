@@ -834,3 +834,30 @@ config DRM_PANEL_N11A_42_02_0A_DSC_VDO
 	  n11a 42 02 0a panel with DSC and VDO mode. The panel has a
 	  1220x2772 resolution and uses 24-bits RGB per pixel.
 	  It provides a MIPI DSI interface to host.
+
+config DRM_PANEL_K19A_36_02_0A_DSC_VDO
+	tristate "k19a 36 02 0a dsc vdo panel (Tianma NT36672C)"
+	depends on OF
+	depends on DRM_MIPI_DSI
+	depends on BACKLIGHT_CLASS_DEVICE
+	help
+	  Say Y or M here to enable support for the k19a_36_02_0a_dsc_vdo
+	  1080x2400 90Hz MT6382 DSC VDO panel.
+
+config DRM_PANEL_K19A_43_02_0B_DSC_VDO
+	tristate "k19a 43 02 0b dsc vdo panel (Truly NT36672C)"
+	depends on OF
+	depends on DRM_MIPI_DSI
+	depends on BACKLIGHT_CLASS_DEVICE
+	help
+	  Say Y or M here to enable support for the k19a_43_02_0b_dsc_vdo
+	  1080x2400 90Hz MT6382 DSC VDO panel .
+
+config DRM_PANEL_K19A_36_03_0C_DSC_VDO
+	tristate "k19a 36 03 0c dsc vdo panel (Tianma FT8720M)"
+	depends on OF
+	depends on DRM_MIPI_DSI
+	depends on BACKLIGHT_CLASS_DEVICE
+	help
+	  Say Y or M here to enable support for the k19a_36_03_0c_dsc_vdo
+	  1080x2400 90Hz MT6382 DSC VDO panel.
