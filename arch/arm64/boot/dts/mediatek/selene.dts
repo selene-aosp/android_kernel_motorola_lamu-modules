@@ -14,6 +14,11 @@
 #include <dt-bindings/pinctrl/mt6768-pinfunc.h>
 #include <dt-bindings/pinctrl/mt65xx.h>
 
+&mt_pmic_vdram2_ldo_reg {
+	/* VDDQ of the LPDDR4X */
+	regulator-always-on;
+};
+
 &utos {
 	microtrust,real-drv = <1>;
 };
