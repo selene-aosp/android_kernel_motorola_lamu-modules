@@ -191,6 +191,22 @@
 	#size-cells = <0>;
 	clock-frequency = <400000>;
 
+    /* For EOS */
+	fusb303@21 {
+		status = "okay";
+		compatible = "on,fusb303";
+		reg = <0x21>;
+		interrupt-parent = <&pio>;
+		interrupts = <41 0x2>;
+		fusb303,int-gpio = <&pio 41 0>;
+		fusb303,init-mode = <20>;		/* trysnk, DRP */
+		fusb303,host-current = <2>;		/* 180uA host current */
+		fusb303,drp-toggle-time = <1>;		/* 70ms */
+		fusb303,drp-duty-time = <0>;		/* 60 duty time */
+		fusb303,autosink-threshold = <1>;	/* 3P1V */
+		fusb303,cc-debounce-time = <3>;		/* 150ms */
+	};
+
 	rt1711_typec: rt1711h@4e {
 		compatible = "richtek,rt1711h";
 		reg = <0x4e>;
