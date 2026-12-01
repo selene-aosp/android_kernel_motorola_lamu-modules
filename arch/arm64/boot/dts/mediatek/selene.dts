@@ -14,6 +14,9 @@
 #include <dt-bindings/pinctrl/mt6768-pinfunc.h>
 #include <dt-bindings/pinctrl/mt65xx.h>
 
+&utos {
+	microtrust,real-drv = <1>;
+};
 
 &reserved_memory {
 	reserve-memory-scp_share {
