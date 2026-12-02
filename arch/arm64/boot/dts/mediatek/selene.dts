@@ -891,6 +891,15 @@
 	mediatek,single-ovl-path;
 };
 
+/* Xiaomi touch class, used by the touchfeature HAL (from the 4.19 base dts) */
+&{/} {
+	xiaomi_touch {
+		compatible = "xiaomi-touch";
+		touch,name = "xiaomi-touch";
+		status = "okay";
+	};
+};
+
 #include "mediatek/selene/cust.dtsi"
 #include "mediatek/selene/dtbo-4.19-stubs.dtsi"
 #include "mediatek/selene/sysirq.dtsi"
