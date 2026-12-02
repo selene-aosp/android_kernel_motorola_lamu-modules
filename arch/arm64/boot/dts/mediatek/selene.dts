@@ -916,6 +916,10 @@
 		io-channel-names = "blk_thermal-channel";
 		status = "okay";
 	};
+
+	mt_soc_playback_offload {
+		compatible = "mediatek,mt_soc_offload_common";
+	};
 };
 
 #include "mediatek/selene/cust.dtsi"
