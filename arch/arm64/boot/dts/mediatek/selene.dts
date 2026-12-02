@@ -898,6 +898,13 @@
 		touch,name = "xiaomi-touch";
 		status = "okay";
 	};
+
+	/* AP auxadc channel 2, read by eccci for the modem, as on 4.19 */
+	md_auxadc {
+		compatible = "mediatek,md_auxadc";
+		io-channels = <&auxadc 2>;
+		io-channel-names = "md-channel";
+	};
 };
 
 #include "mediatek/selene/cust.dtsi"

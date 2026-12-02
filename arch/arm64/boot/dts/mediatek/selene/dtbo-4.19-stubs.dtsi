@@ -4,7 +4,11 @@
  * kernel dtb, and stops booting when that fails. Those dtbos are built for
  * the 4.19 kernel and refer to labels the 6.6 device tree does not have.
  * Define them as empty nodes so that the overlay resolves; the properties it
- * adds to them are not used by any 6.6 driver.
+ * adds to them are not used by any 6.6 driver, except for swtp.
+ *
+ * swtp: the dtbo fills in the interrupt, debounce and deb-gpios of the
+ * SWTP (antenna tuner) eint, but the compatible came from the 4.19 base dts.
+ * Give it here, so that the ccci swtp port finds the node.
  */
 
 &{/} {
@@ -17,6 +21,8 @@
 		onewire_gpio: onewire-gpio { };
 		reverse_high: reverse-high { };
 		reverse_low: reverse-low { };
-		swtp: swtp { };
+		swtp: swtp {
+			compatible = "mediatek, swtp-eint";
+		};
 	};
 };
