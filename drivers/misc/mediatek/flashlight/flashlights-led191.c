@@ -41,6 +41,12 @@ static struct work_struct led191_work;
 #define LED191_PINCTRL_PINSTATE_HIGH 1
 #define LED191_PINCTRL_STATE_HWEN_HIGH "hwen_high"
 #define LED191_PINCTRL_STATE_HWEN_LOW  "hwen_low"
+/*
+ * selene's stock 4.19 dtbo, which LK applies over the kernel dtb, renames
+ * the states: channel 0 (GPIO152) is the enable pin.
+ */
+#define LED191_PINCTRL_STATE_CH0_HIGH "hw_ch0_high"
+#define LED191_PINCTRL_STATE_CH0_LOW  "hw_ch0_low"
 static struct pinctrl *led191_pinctrl;
 static struct pinctrl_state *led191_hwen_high;
 static struct pinctrl_state *led191_hwen_low;
@@ -74,6 +80,9 @@ static int led191_pinctrl_init(struct platform_device *pdev)
 	/*  Flashlight pin initialization */
 	led191_hwen_high = pinctrl_lookup_state(
 			led191_pinctrl, LED191_PINCTRL_STATE_HWEN_HIGH);
+	if (IS_ERR(led191_hwen_high))
+		led191_hwen_high = pinctrl_lookup_state(
+				led191_pinctrl, LED191_PINCTRL_STATE_CH0_HIGH);
 	if (IS_ERR(led191_hwen_high)) {
 		pr_info("Failed to init (%s)\n",
 			LED191_PINCTRL_STATE_HWEN_HIGH);
@@ -81,6 +90,9 @@ static int led191_pinctrl_init(struct platform_device *pdev)
 	}
 	led191_hwen_low = pinctrl_lookup_state(
 			led191_pinctrl, LED191_PINCTRL_STATE_HWEN_LOW);
+	if (IS_ERR(led191_hwen_low))
+		led191_hwen_low = pinctrl_lookup_state(
+				led191_pinctrl, LED191_PINCTRL_STATE_CH0_LOW);
 	if (IS_ERR(led191_hwen_low)) {
 		pr_info("Failed to init (%s)\n", LED191_PINCTRL_STATE_HWEN_LOW);
 		ret = PTR_ERR(led191_hwen_low);
