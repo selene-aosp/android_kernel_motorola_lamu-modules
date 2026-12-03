@@ -564,6 +564,16 @@ static inline int EEPROM_set_write(void *pBuff)
 	}
 
 	if (pCmdInfo != NULL && g_lastDevID != pInfo->deviceID) {
+#ifdef IMGSENSOR_PROJECT_SELENE
+		/*
+		 * depth camera otp is in the sensor, the data cannot be read
+		 * because the i2c client registration fails, so disable it
+		 */
+		if (pInfo->deviceID != 8) {
+			kfree(pu1Params);
+			return -EFAULT;
+		}
+#endif
 		if (EEPROM_set_i2c_bus(pInfo->deviceID, pCmdInfo) != 0) {
 			pr_debug("deviceID Error!\n");
 			kfree(pu1Params);
