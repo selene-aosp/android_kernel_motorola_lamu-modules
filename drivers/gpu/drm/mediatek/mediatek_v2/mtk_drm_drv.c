@@ -11478,8 +11478,16 @@ static bool init_secure_static_path_switch(struct device *dev, struct mtk_drm_pr
 {
 	struct device_node *dt_node;
 
+	/*
+	 * "mediatek,single-ovl-path" selects the same static path: on mt6768
+	 * the OVL0_2L -> RSZ0 -> OVL0 chain of the default path stalls once
+	 * the display has been powered off and on (OVL0 gets no input and
+	 * every frame underflows), while OVL0 alone keeps working.
+	 */
 	dt_node = of_find_node_by_name(dev->of_node, "SecureVideoPath");
-	if (!dt_node) {
+	if (dt_node)
+		of_node_put(dt_node);
+	else if (!of_property_read_bool(dev->of_node, "mediatek,single-ovl-path")) {
 		priv->secure_static_path_switch = false;
 		return false;
 	}

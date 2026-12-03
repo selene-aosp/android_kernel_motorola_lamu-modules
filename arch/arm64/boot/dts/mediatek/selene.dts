@@ -13,14 +13,32 @@
 #include <dt-bindings/interrupt-controller/arm-gic.h>
 #include <dt-bindings/pinctrl/mt6768-pinfunc.h>
 #include <dt-bindings/pinctrl/mt65xx.h>
-#include "mediatek/bat_setting/selene_battery_prop.dtsi"
+#include <dt-bindings/iio/mt635x-auxadc.h>
+#include "mediatek/cust_mt6768_touch_1080x2400.dtsi"
 
 &mt_pmic_vdram2_ldo_reg {
 	/* VDDQ of the LPDDR4X */
 	regulator-always-on;
 };
 
+&gpufreq {
+	vgpu-supply = <&mt_pmic_vgpu_buck_reg>;
+	vsram_gpu-supply = <&mt_pmic_vsram_gpu_ldo_reg>;
+};
+
+&mgm {
+	/*
+	 * The r56p0 kbase driver of selene has no physical memory group
+	 * manager, and would defer its probe forever waiting for one.
+	 */
+	status = "disabled";
+};
+
 &utos {
+	/*
+	 * selene runs the Microtrust TEE. The 6.6 isee driver only registers
+	 * its devices when this is set; newer LKs add it, selene's does not.
+	 */
 	microtrust,real-drv = <1>;
 };
 
@@ -40,20 +58,31 @@
 	atag,videolfb-fb_base_h = <0x0>;
 	atag,videolfb-islcmfound = <1>;
 	atag,videolfb-islcm_inited = <0>;
-	atag,videolfb-fps= <6000>;
-	atag,videolfb-vramSize= <0x017e8000>;
-	atag,videolfb-lcmname=
-		"nt36672c_fhdp_dsi_vdo_60hz_shenchao_wo_dsc_lcm_drv";
+	atag,videolfb-fps = <6000>;
+	atag,videolfb-vramSize = <0x017e8000>;
+	atag,videolfb-lcmname = "dsi_panel_k19a_36_02_0a_dsc_vdo";
+};
+
+&mtk_leds {
+	compatible = "mediatek,disp-leds";
+	backlight {
+		led_mode = <4>;
+		/* 11-bit LM3697 / KTD3137 backlight */
+		max-brightness = <2047>;
+		max-hw-brightness = <2047>;
+	};
 };
 
 &odm {
-	simtray_status: simtray-status {
-		compatible = "xiaomi,simtray-status";
-		status-gpios = <&pio 47 0>;
-		status = "okay";
+	selene_battery: battery {
+		compatible = "simple-battery";
+		constant-charge-current-max-microamp = <1800000>;
+		constant-charge-voltage-max-microvolt = <4450000>;
+		precharge-current-microamp = <200000>;
+		charge-term-current-microamp = <200000>;
 	};
 
-    board_id: board_id {
+	board_id: board_id {
 		compatible = "xiaomi,selene";
 		io-channels = <&auxadc 3>;
 		io-channel-names = "board_id-channel";
@@ -62,71 +91,12 @@
 		board_id3-gpios = <&pio 6 0>;
 		status = "okay";
 	};
-	
-	dsi_err_flag: dsi-err-flag { };
-	maxim_ds28e16: maxim-ds28e16 { };
-	onewire_gpio: onewire-gpio { };
 
-	led0:led@0 {
-		compatible = "mediatek,red";
-		led_mode = <0>;
-		data = <1>;
-		pwm_config = <0 0 0 0 0>;
+	simtray_status: simtray-status {
+		compatible = "xiaomi,simtray-status";
+		status-gpios = <&pio 47 0>;
+		status = "okay";
 	};
-
-	led1:led@1 {
-		compatible = "mediatek,green";
-		led_mode = <0>;
-		data = <1>;
-		pwm_config = <0 0 0 0 0>;
-	};
-
-	led2:led@2 {
-		compatible = "mediatek,blue";
-		led_mode = <0>;
-		data = <1>;
-		pwm_config = <0 0 0 0 0>;
-	};
-
-	led3:led@3 {
-		compatible = "mediatek,jogball-backlight";
-		led_mode = <0>;
-		data = <1>;
-		pwm_config = <0 0 0 0 0>;
-	};
-
-	led4:led@4 {
-		compatible = "mediatek,keyboard-backlight";
-		led_mode = <0>;
-		data = <1>;
-		pwm_config = <0 0 0 0 0>;
-	};
-
-	led5:led@5 {
-		compatible = "mediatek,button-backlight";
-		led_mode = <0>;
-		data = <1>;
-		pwm_config = <0 0 0 0 0>;
-	};
-
-	led6:led@6 {
-		compatible = "mediatek,lcd-backlight";
-		led_mode = <4>;
-		data = <1>;
-		pwm_config = <0 3 0 0 0>;
-	};
-
-	vibrator0:vibrator@0 {
-		compatible = "mediatek,vibrator";
-		vib_timer = <25>;
-		vib_limit = <9>;
-		vib_vol= <11>;
-	};
-
-    alspsldoen:alspsldoen@0{
-        compatible = "mediatek,alsps-ldoen";
-        ldoen-gpios = <&pio 178 0>;
-    };
 
 	flashlights_led191: flashlights_led191 {
 		compatible = "mediatek,flashlights_led191";
@@ -153,11 +123,74 @@
 			part = <0>;
 		};
 	};
+
+	led0: led@0 {
+		compatible = "mediatek,red";
+		led_mode = <0>;
+		data = <1>;
+		pwm_config = <0 0 0 0 0>;
+	};
+	led1: led@1 {
+		compatible = "mediatek,green";
+		led_mode = <0>;
+		data = <1>;
+		pwm_config = <0 0 0 0 0>;
+	};
+	led2: led@2 {
+		compatible = "mediatek,blue";
+		led_mode = <0>;
+		data = <1>;
+		pwm_config = <0 0 0 0 0>;
+	};
+	led3: led@3 {
+		compatible = "mediatek,jogball-backlight";
+		led_mode = <0>;
+		data = <1>;
+		pwm_config = <0 0 0 0 0>;
+	};
+	led4: led@4 {
+		compatible = "mediatek,keyboard-backlight";
+		led_mode = <0>;
+		data = <1>;
+		pwm_config = <0 0 0 0 0>;
+	};
+	led5: led@5 {
+		compatible = "mediatek,button-backlight";
+		led_mode = <0>;
+		data = <1>;
+		pwm_config = <0 0 0 0 0>;
+	};
+	led6: led@6 {
+		compatible = "mediatek,lcd-backlight";
+		led_mode = <4>;
+		data = <1>;
+		pwm_config = <0 3 0 0 0>;
+	};
+	vibrator0: vibrator@0 {
+		compatible = "mediatek,vibrator";
+		vib_timer = <25>;
+		vib_limit = <9>;
+		vib_vol = <11>;
+	};
+	alspsldoen: alspsldoen@0 {
+		compatible = "mediatek,alsps-ldoen";
+		ldoen-gpios = <&pio 178 0>;
+	};
 };
 
-&pio {
-	flashlight_pins_default: flashlightdefault { };
+/* Disable MT6370 sub-PMIC (Selene uses BQ2589x/SMB1351 + RT1711H/FUSB302 + LED191) */
+&mt6370 {
+	status = "disabled";
+};
 
+&flashlights_mt6370 {
+	status = "disabled";
+};
+
+/* Flashlight (LED191) GPIO pinctrl */
+&pio {
+	flashlight_pins_default: flashlightdefault {
+	};
 	flashlight_pins_en_output1: flashlightenoutput1 {
 		pins_cmd_dat {
 			pinmux = <PINMUX_GPIO152__FUNC_GPIO152>;
@@ -165,7 +198,6 @@
 			output-high;
 		};
 	};
-
 	flashlight_pins_en_output0: flashlightenoutput0 {
 		pins_cmd_dat {
 			pinmux = <PINMUX_GPIO152__FUNC_GPIO152>;
@@ -173,7 +205,6 @@
 			output-low;
 		};
 	};
-
 	flashlight_pins_sel_output1: flashlightseloutput1 {
 		pins_cmd_dat {
 			pinmux = <PINMUX_GPIO153__FUNC_GPIO153>;
@@ -181,7 +212,6 @@
 			output-high;
 		};
 	};
-
 	flashlight_pins_sel_output0: flashlightseloutput0 {
 		pins_cmd_dat {
 			pinmux = <PINMUX_GPIO153__FUNC_GPIO153>;
@@ -189,151 +219,147 @@
 			output-low;
 		};
 	};
-
-	mtkfb_pins_lcm_rst_out1_gpio: disp-lcm-rst-out1-gpio {
-		pins_cmd_dat {
-			pinmux = <PINMUX_GPIO45__FUNC_GPIO45>;
-			slew-rate = <1>;
-			output-high;
-		};
-	};
-
-	mtkfb_pins_lcm_rst_out0_gpio: disp-lcm-rst-out0-gpio {
-		pins_cmd_dat {
-			pinmux = <PINMUX_GPIO45__FUNC_GPIO45>;
-			slew-rate = <1>;
-			output-low;
-		};
-	};
-
-	mtkfb_pins_lcm_dsi_te: disp-lcm-dsi-te {
-		pins_cmd_dat {
-			pinmux = <PINMUX_GPIO44__FUNC_DSI_TE>;
-		};
-	};
-
-	mtkfb_pins_6382_rst_out1_gpio: disp-6382-rst-out1-gpio {
-		pins_cmd_dat {
-			pinmux = <PINMUX_GPIO151__FUNC_GPIO151>;
-			slew-rate = <1>;
-			output-high;
-		};
-	};
-
-	mtkfb_pins_6382_rst_out0_gpio: disp-6382-rst-out0-gpio {
-		pins_cmd_dat {
-			pinmux = <PINMUX_GPIO151__FUNC_GPIO151>;
-			slew-rate = <1>;
-			output-low;
-		};
-	};
-
-	spislv_pins_default: spislv_mode_default {
-		pins_cmd_dat {
-			pinmux = <PINMUX_GPIO13__FUNC_SPI5_MI>,
-				<PINMUX_GPIO14__FUNC_SPI5_CSB>,
-				<PINMUX_GPIO15__FUNC_SPI5_MO>,
-				<PINMUX_GPIO16__FUNC_SPI5_CLK>;
-			drive-strength = <3>;
-		};
-	};
 };
 
-&mtkfb {
-	pinctrl-names =
-		"lcm_rst_out1_gpio", "lcm_rst_out0_gpio",
-		"mode_te_te", "6382_rst_out1_gpio", "6382_rst_out0_gpio";
-	pinctrl-0 = <&mtkfb_pins_lcm_rst_out1_gpio>;
-	pinctrl-1 = <&mtkfb_pins_lcm_rst_out0_gpio>;
-	pinctrl-2 = <&mtkfb_pins_lcm_dsi_te>;
-	pinctrl-3 = <&mtkfb_pins_6382_rst_out1_gpio>;
-	pinctrl-4 = <&mtkfb_pins_6382_rst_out0_gpio>;
+/*
+ * NFC (selenes): the nq-nci node comes from the stock dtbo (i2c3 in entry 0,
+ * i2c5 in entry 1), so only the bus is enabled here.
+ */
+&i2c3 {
 	status = "okay";
+	#address-cells = <1>;
+	#size-cells = <0>;
 };
 
-/* accdet start */
-&accdet {
-	/* accdet micbias voltage: 0x07,2.7v;0x05,2.5v;0x02,1.9v */
-	accdet-mic-vol = <6>;
-	headset-mode-setting = <0x500 0x500 1 0x1f0
-				0x800 0x800 0x20 0x44
-				0x00 0x00
-				0xe 0x00 0x00 0x00 0x00>;
-	accdet-plugout-debounce = <1>;
-	/* 1:ACC mode, 2:low cost without in bias, 6:low cost with in bias */
-	accdet-mic-mode = <1>;
-	/* eint_level_trigger: 8,LEVEL_LOW(DEF) ;4,LV_HIGH;others,LV_LOW */
-	headset-eint-level-pol = <8>;
-	/* 0--MD_MAX--UP_MAX--DW_MAX */
-	headset-three-key-threshold = <0 80 220 400>;
-	headset-three-key-threshold-CDD = <0 121 192 600>;
-	/* 0--MD_MAX--VOICE_MAX--UP_MAX--DW_MAX */
-	headset-four-key-threshold = <0 58 121 192 400>;
+/* Fingerprint (Goodix / FPC) */
+&spi2 {
 	status = "okay";
-};
-/* accdet end */
-
-&mtk_leds {
-	compatible = "mediatek,disp-leds";
-	backlight {
-		led_mode = <4>;
-		/* 11-bit backlight */
-		max-brightness = <2047>;
-		max-hw-brightness = <2047>;
-	};
-};
-
-/* Display backlight */
-&i2c0 {
 	#address-cells = <1>;
 	#size-cells = <0>;
 
-	lm3697@36 {
-		compatible = "ti,lm3697";
-		reg = <0x36>;
+	fpc_tee@0 {
+		compatible = "goodix,goodix-fp";
+		reg = <0>;
+		fpc,enable-wakeup;
+		spi-max-frequency = <10000000>;
+		netlink-event = <30>;
 		status = "okay";
-		enable-gpios = <&pio 160 0>;
+	};
+};
 
-		backlight {
-			compatible = "ti,lm3697-backlight";
+&goodix_fp {
+	/* the FPC1022 driver binds to the first one, as on 4.19 */
+	compatible = "mediatek,fpc1022_irq", "mediatek,goodix-fp";
+	fpc,gpio_irq = <&pio 8 0>;
+	pinctrl-names = "default", "reset_high", "reset_low", "spi_mode";
+	pinctrl-0 = <&fingerprint_default>;
+	pinctrl-1 = <&fingerprint_reset_high>;
+	pinctrl-2 = <&fingerprint_reset_low>;
+	pinctrl-3 = <&fingerprint_spi_mode>;
+	status = "okay";
+};
 
-			lcd {
-				led-sources = <0 1 2>;
-				ramp-up-msec = <200>;
-				ramp-down-msec = <200>;
-				pwm-period = <0>;
-				default-brightness-level = <255>;
-			};
-		};
-
-		fault-monitor {
-			compatible = "ti,lm3697-fault-monitor";
+&pio {
+	fingerprint_default: state_default {
+		pins_cmd_dat {
+			pinmux = <PINMUX_GPIO8__FUNC_MD_INT0>;
+			slew-rate = <0>;
+			bias-disable;
 		};
 	};
+	fingerprint_reset_high: state_reset_high {
+		pins_cmd_dat {
+			pinmux = <PINMUX_GPIO31__FUNC_GPIO31>;
+			slew-rate = <1>;
+			output-high;
+		};
+	};
+	fingerprint_reset_low: state_reset_low {
+		pins_cmd_dat {
+			pinmux = <PINMUX_GPIO31__FUNC_GPIO31>;
+			slew-rate = <1>;
+			output-low;
+		};
+	};
+	fingerprint_spi_mode: spi_mode {
+		pins_cmd_dat {
+			pinmux = <PINMUX_GPIO27__FUNC_SPI2_CLK>,
+				<PINMUX_GPIO25__FUNC_SPI2_CSB>,
+				<PINMUX_GPIO26__FUNC_SPI2_MO>,
+				<PINMUX_GPIO28__FUNC_SPI2_MI>;
+			drive-strength = <2>;
+		};
+	};
+	ctp_ts_int_active: int_active {
+		pins_cmd_dat {
+			pinmux = <PINMUX_GPIO1__FUNC_GPIO1>;
+			slew-rate = <0>;
+			bias-pull-up = <11>;
+		};
+	};
+	ctp_ts_reset_active: reset_active {
+		pins_cmd_dat {
+			pinmux = <PINMUX_GPIO23__FUNC_GPIO23>;
+			slew-rate = <1>;
+			output-high;
+		};
+	};
+	ctp_ts_int_suspend: int_suspend {
+		pins_cmd_dat {
+			pinmux = <PINMUX_GPIO1__FUNC_GPIO1>;
+			slew-rate = <1>;
+			output-low;
+		};
+	};
+	ctp_ts_reset_suspend: reset_suspend {
+		pins_cmd_dat {
+			pinmux = <PINMUX_GPIO23__FUNC_GPIO23>;
+			slew-rate = <1>;
+			output-low;
+		};
+	};
+};
 
-	ktd@37 {
-		compatible = "ktd,ktd3137";
-		reg = <0x37>;
+/* Smart PA (Awinic AW87559 + FourSemi FS16xx/FS18xx) */
+&i2c6 {
+	#address-cells = <1>;
+	#size-cells = <0>;
+
+	aw87559_pa_58@58 {
+		compatible = "awinic,aw87559_pa_58";
+		reg = <0x58>;
+		reset-gpio = <&pio 22 0>;
+		monitor-flag = <1>;
+		pa-channel = <0>;
+		monitor-timer-val = <3000>;
+		monitor-timer-count-max = <5>;
 		status = "okay";
-		/* ktd,pwm-mode; */
-		ktd,using-lsb = <1>;
-		ktd,pwm-frequency = <100>;
-		ktd,bl-fscal-led = <0x98>; /* default 20.2mA */
-		ktd,turn-on-ramp = <0>;
-		ktd,turn-off-ramp = <0>;
-		ktd,pwm-trans-dim = <0>;
-		ktd,i2c-trans-dim = <0>;
-		ktd,bl-channel = <2>;
-		ktd,ovp-level = <32>; /* default 32V */
-		ktd,switching-frequency = <1000>; /* default 1000kHz */
-		ktd,inductor-current = <2600>; /* default 2600mA */
-		ktd,linear_ramp = <1>;
-		ktd,linear_backlight = <1>;
 	};
 
-	lcd_bias@3e {
-		compatible = "mediatek,lcd_bias";
-		reg = <0x3e>;
+	/*
+	 * Spelled as in the stock 4.19 dtbo, which LK applies on top of this
+	 * overlay: any other spelling gives a second client at 0x5b.
+	 */
+	aw87559_pa_5B@5B {
+		compatible = "awinic,aw87559_pa_5B";
+		reg = <0x5b>;
+		reset-gpio = <&pio 22 0>;
+		monitor-flag = <1>;
+		pa-channel = <1>;
+		monitor-timer-val = <3000>;
+		monitor-timer-count-max = <5>;
+		status = "okay";
+	};
+
+	fs16xx@34 {
+		compatible = "foursemi,fs16xx";
+		reg = <0x34>;
+		status = "okay";
+	};
+
+	fs16xx@35 {
+		compatible = "foursemi,fs16xx";
+		reg = <0x35>;
 		status = "okay";
 	};
 };
@@ -344,7 +370,13 @@
 	#size-cells = <0>;
 	clock-frequency = <400000>;
 
-    /* For EOS */
+	fusb302@22 {
+		status = "okay";
+		compatible = "fairchild,fusb302";
+		reg = <0x22>;
+		fairchild,int_n = <&pio 41 0>;
+	};
+
 	fusb303@21 {
 		status = "okay";
 		compatible = "on,fusb303";
@@ -416,13 +448,12 @@
 	};
 };
 
-
+/* Primary charger ICs (BQ2589x / SYV6970QCC / SMB1351) */
 &i2c7 {
 	#address-cells = <1>;
 	#size-cells = <0>;
 
-    /* For EOS */
-    smb1351_chg: smb1351-charger@55 {
+	smb1351_chg: smb1351-charger@55 {
 		compatible = "qcom,smb1351-charger";
 		reg = <0x55>;
 		status = "okay";
@@ -442,9 +473,10 @@
 		en_wdt;
 	};
 
-	bq2589x_chg: bq2589x-charger@6a {
+	/* Spelled as in the stock 4.19 dtbo, see aw87559_pa_5B@5B */
+	bq2589x_chg: bq2589x-charger@6A {
 		status = "okay";
-		compatible = "syv,syv6970QCC"; /* PN = (0x0c & 0x38) >> 3 = 0x08 >> 3 = 0x01, ti,bq25890 is default */
+		compatible = "ti,bq25890";
 		reg = <0x6a>;
 		charger_name = "primary_chg";
 		interrupt-parent = <&pio>;
@@ -465,6 +497,7 @@
 
 &mtk_gauge {
 	charger = <&bq2589x_chg>;
+	/* bat_id (auxadc 2) selects the battery profile in mtk_battery.c */
 	io-channels = <&pmic_auxadc AUXADC_BAT_TEMP>,
 		      <&pmic_auxadc AUXADC_BATADC>,
 		      <&pmic_auxadc AUXADC_VBIF>,
@@ -494,7 +527,7 @@
 
 &lk_charger {
 	/* charging current */
-	ac_charger_current = <2050000>;
+	ac_charger_current = <2000000>;
 	non_std_ac_charger_current = <1000000>;
 
 	/* battery temperature protection */
@@ -502,31 +535,53 @@
 	temp_t4_threshold = <45>;
 	temp_t3_threshold = <10>;
 	temp_t2_threshold = <5>;
-    temp_t1_threshold = <0>;
+	temp_t1_threshold = <0>;
 };
 
 &charger {
 	charger = <&bq2589x_chg>;
+	algorithm_name = "Basic";
 
-	/* common */
-    battery_cv = <4460000>;
-	/* charging current */
+	set_cap_delay = <10>;
+	enable_sw_jeita;
+	battery_cv = <4460000>;
+	usb_charger_current_suspend = <0>;
+	usb_charger_current_unconfigured = <70000>;
+	usb_charger_current_configured = <500000>;
 	usb_charger_current = <500000>;
 	ac_charger_current = <2050000>;
-	ac_charger_input_current = <3200000>;
+	ac_charger_input_current = <2050000>;
+	non_std_ac_charger_current = <1000000>;
 	charging_host_charger_current = <1500000>;
+	apple_1_0a_charger_current = <650000>;
+	apple_2_1a_charger_current = <800000>;
+	ta_ac_charger_current = <2050000>;
+	hvdcp_charger_current = <3000000>;
 
+	pd_vbus_upper_bound = <9000000>;
 
 	/* sw jeita */
-	enable_sw_jeita;
+	jeita_temp_above_t4_cv = <4100000>;
+	jeita_temp_t3_to_t4_cv = <4100000>;
+	jeita_temp_t2_to_t3_cv = <4450000>;
+	jeita_temp_t1_to_t2_cv = <4450000>;
+	jeita_temp_t0_to_t1_cv = <4450000>;
+	jeita_temp_below_t0_cv = <4450000>;
+
+	jeita_temp_t3_to_t4_cc = <2368000>;
+	jeita_temp_t2_to_t3_cc = <2944000>;
+	jeita_temp_t1_to_t2_cc = <2368000>;
+	jeita_temp_t0_to_t1_cc = <896000>;
+	jeita_temp_below_t0_cc = <384000>;
+
 	temp_t4_thres = <60>;
 	temp_t4_thres_minus_x_degree = <58>;
 	temp_t3_thres = <48>;
 	temp_t3_thres_minus_x_degree = <48>;
 	temp_t2_thres = <10>;
-	temp_t2_thres_plus_x_degree = <16>;
-	temp_t1_thres = <0>;
-	temp_t1_thres_plus_x_degree = <6>;
+	temp_t2_thres_plus_x_degree = <10>;
+	temp_t1_thres = <5>;
+	temp_t1_thres_plus_x_degree = <5>;
 	temp_t0_thres = <0>;
 	temp_t0_thres_plus_x_degree = <0>;
 	temp_neg_10_thres = <0>;
@@ -534,44 +589,253 @@
 	/* battery temperature protection */
 	enable_min_charge_temp;
 	min_charge_temp = <0>;
-	min_charge_temp_plus_x_degree = <6>;
+	min_charge_temp_plus_x_degree = <2>;
 	max_charge_temp = <60>;
 	max_charge_temp_minus_x_degree = <57>;
+
+	qcom,thermal-mitigation-dcp = <
+		1800000 1800000 1800000 1800000 1800000 1800000 1800000
+		1800000 1800000 1800000 1800000 1800000 1600000 1400000
+		1200000 1000000>;
+	qcom,thermal-mitigation-qc3 = <
+		2700000 2570000 2400000 2270000 2120000 1965000 1820000
+		1650000 1500000 1375000 1225000 1100000 975000 825000
+		675000 475000>;
+	qcom,thermal-mitigation-qc2 = <
+		1625000 1625000 1625000 1625000 1625000 1525000 1425000
+		1325000 1225000 1125000 1025500 925000 825000 725000
+		625000 525000>;
+	qcom,thermal-mitigation-pd-base = <
+		3000000 2800000 2600000 2400000 2200000 2000000 1800000
+		1600000 1600000 1400000 1200000 1100000 1000000 900000
+		752500 525000>;
 };
 
-
-
-&spi5 {
-	status = "okay";
+&i2c2 {
 	#address-cells = <1>;
 	#size-cells = <0>;
-	pinctrl-names = "default";
-	pinctrl-0 = <&spislv_pins_default>;
-	mediatek,kthread-rt = <1>;
+	clock-frequency = <400000>;
 
-	spislv@0 {
-		compatible = "mediatek,spi_slave";
-		reg = <0>;
-		spi-max-frequency = <55000000>;
-		spi-tx-bus-width = <1>;
-		spi-rx-bus-width = <1>;
-		low-speed-tick-delay = /bits/ 8 <4>;
-		low-speed-early-trans = /bits/ 8 <0>;
-		high-speed-tick-delay = /bits/ 8 <2>;
-		high-speed-early-trans = /bits/ 8 <0>;
-		slave-drive-strength = /bits/ 8 <3>;
+	mtk-usb@60 {
+		compatible = "mediatek,mtk-usb";
+		reg = <0x60>;
+		status = "okay";
 	};
 };
 
+/* Display backlight (LM3697 / KTD3137) and LCD bias */
+&i2c0 {
+	#address-cells = <1>;
+	#size-cells = <0>;
+
+	lm3697@36 {
+		compatible = "ti,lm3697";
+		reg = <0x36>;
+		status = "okay";
+		enable-gpios = <&pio 160 0>;
+
+		backlight {
+			compatible = "ti,lm3697-backlight";
+
+			lcd {
+				led-sources = <0 1 2>;
+				ramp-up-msec = <200>;
+				ramp-down-msec = <200>;
+				pwm-period = <0>;
+				default-brightness-level = <255>;
+			};
+		};
+
+		fault-monitor {
+			compatible = "ti,lm3697-fault-monitor";
+		};
+	};
+
+	ktd@37 {
+		compatible = "ktd,ktd3137";
+		reg = <0x37>;
+		status = "okay";
+		/* ktd,pwm-mode; */
+		ktd,using-lsb = <1>;
+		ktd,pwm-frequency = <100>;
+		ktd,bl-fscal-led = <0x98>; /* default 20.2mA */
+		ktd,turn-on-ramp = <0>;
+		ktd,turn-off-ramp = <0>;
+		ktd,pwm-trans-dim = <0>;
+		ktd,i2c-trans-dim = <0>;
+		ktd,bl-channel = <2>;
+		ktd,ovp-level = <32>; /* default 32V */
+		ktd,switching-frequency = <1000>; /* default 1000kHz */
+		ktd,inductor-current = <2600>; /* default 2600mA */
+		ktd,linear_ramp = <1>;
+		ktd,linear_backlight = <1>;
+	};
+
+	lcd_bias@3e {
+		compatible = "mediatek,lcd_bias";
+		reg = <0x3e>;
+		status = "okay";
+	};
+};
+
+/* accdet start */
+&accdet {
+	/* accdet micbias voltage: 0x07,2.7v;0x05,2.5v;0x02,1.9v */
+	accdet-mic-vol = <6>;
+	headset-mode-setting = <0x500 0x500 1 0x1f0
+				0x800 0x800 0x20 0x44
+				0x00 0x00
+				0xe 0x00 0x00 0x00 0x00>;
+	accdet-plugout-debounce = <1>;
+	/* 1:ACC mode, 2:low cost without in bias, 6:low cost with in bias */
+	accdet-mic-mode = <1>;
+	/* eint_level_trigger: 8,LEVEL_LOW(DEF) ;4,LV_HIGH;others,LV_LOW */
+	headset-eint-level-pol = <8>;
+	/* 0--MD_MAX--UP_MAX--DW_MAX */
+	headset-three-key-threshold = <0 80 220 400>;
+	headset-three-key-threshold-CDD = <0 121 192 600>;
+	/* 0--MD_MAX--VOICE_MAX--UP_MAX--DW_MAX */
+	headset-four-key-threshold = <0 58 121 192 400>;
+	status = "okay";
+};
+/* accdet end */
+
+/* CONSYS GPIO standardization */
+&pio {
+	consys_pins_default: consys_default {
+	};
+	gpslna_pins_init: gpslna@0 {
+		pins_cmd_dat {
+			pinmux = <PINMUX_GPIO94__FUNC_GPIO94>;
+			slew-rate = <0>;
+			bias-disable;
+			output-low;
+		};
+	};
+	gpslna_pins_oh: gpslna@1 {
+		pins_cmd_dat {
+			pinmux = <PINMUX_GPIO94__FUNC_GPIO94>;
+			slew-rate = <1>;
+			output-high;
+		};
+	};
+	gpslna_pins_ol: gpslna@2 {
+		pins_cmd_dat {
+			pinmux = <PINMUX_GPIO94__FUNC_GPIO94>;
+			slew-rate = <1>;
+			output-low;
+		};
+	};
+};
+
+&consys {
+	pinctrl-names = "default", "gps_lna_state_init",
+		"gps_lna_state_oh", "gps_lna_state_ol";
+	pinctrl-0 = <&consys_pins_default>;
+	pinctrl-1 = <&gpslna_pins_init>;
+	pinctrl-2 = <&gpslna_pins_oh>;
+	pinctrl-3 = <&gpslna_pins_ol>;
+	status = "okay";
+};
+/* CONSYS end */
+
+/* IRTX GPIO Start */
+&irtx_pwm {
+	pinctrl-names = "irtx_gpio_led_default", "irtx_gpio_led_set";
+	pinctrl-0 = <&irtx_gpio_led_default>;
+	pinctrl-1 = <&irtx_gpio_led_set>;
+	status = "okay";
+};
+
+&pio {
+	irtx_gpio_led_default: irtx_gpio_led_def@gpio12 {
+		pins_cmd_dat {
+			pinmux = <PINMUX_GPIO12__FUNC_GPIO12>;
+			slew-rate = <1>;
+			bias-disable;
+			output-low;
+			input-schmitt-enable = <0>;
+		};
+	};
+
+	irtx_gpio_led_set: irtx_gpio_led_set@gpio12 {
+		pins_cmd_dat {
+			pinmux = <PINMUX_GPIO12__FUNC_PWM0>;
+			slew-rate = <1>;
+			output-high;
+		};
+	};
+};
+/* IRTX GPIO End */
 
 /* DISPSYS & MT6382 DSC Bridge */
 &bdg_support {
 	compatible = "mediatek,disp,bdg_enabled";
 };
 
-&dispsys_config {
-	mediatek,single-ovl-path;
+&pio {
+	mtkfb_pins_lcm_rst_out1_gpio: disp-lcm-rst-out1-gpio {
+		pins_cmd_dat {
+			pinmux = <PINMUX_GPIO45__FUNC_GPIO45>;
+			slew-rate = <1>;
+			output-high;
+		};
+	};
 
+	mtkfb_pins_lcm_rst_out0_gpio: disp-lcm-rst-out0-gpio {
+		pins_cmd_dat {
+			pinmux = <PINMUX_GPIO45__FUNC_GPIO45>;
+			slew-rate = <1>;
+			output-low;
+		};
+	};
+
+	mtkfb_pins_lcm_dsi_te: disp-lcm-dsi-te {
+		pins_cmd_dat {
+			pinmux = <PINMUX_GPIO44__FUNC_DSI_TE>;
+		};
+	};
+
+	mtkfb_pins_6382_rst_out1_gpio: disp-6382-rst-out1-gpio {
+		pins_cmd_dat {
+			pinmux = <PINMUX_GPIO151__FUNC_GPIO151>;
+			slew-rate = <1>;
+			output-high;
+		};
+	};
+
+	mtkfb_pins_6382_rst_out0_gpio: disp-6382-rst-out0-gpio {
+		pins_cmd_dat {
+			pinmux = <PINMUX_GPIO151__FUNC_GPIO151>;
+			slew-rate = <1>;
+			output-low;
+		};
+	};
+
+	spislv_pins_default: spislv_mode_default {
+		pins_cmd_dat {
+			pinmux = <PINMUX_GPIO13__FUNC_SPI5_MI>,
+				<PINMUX_GPIO14__FUNC_SPI5_CSB>,
+				<PINMUX_GPIO15__FUNC_SPI5_MO>,
+				<PINMUX_GPIO16__FUNC_SPI5_CLK>;
+			drive-strength = <3>;
+		};
+	};
+};
+
+&mtkfb {
+	pinctrl-names =
+		"lcm_rst_out1_gpio", "lcm_rst_out0_gpio",
+		"mode_te_te", "6382_rst_out1_gpio", "6382_rst_out0_gpio";
+	pinctrl-0 = <&mtkfb_pins_lcm_rst_out1_gpio>;
+	pinctrl-1 = <&mtkfb_pins_lcm_rst_out0_gpio>;
+	pinctrl-2 = <&mtkfb_pins_lcm_dsi_te>;
+	pinctrl-3 = <&mtkfb_pins_6382_rst_out1_gpio>;
+	pinctrl-4 = <&mtkfb_pins_6382_rst_out0_gpio>;
+	status = "okay";
+};
+
+&dispsys_config {
 	pinctrl-names =
 		"lcm_rst_out1_gpio", "lcm_rst_out0_gpio",
 		"mode_te_te", "6382_rst_out1_gpio", "6382_rst_out0_gpio";
@@ -606,6 +870,7 @@
 	panel2@1 {
 		compatible = "k19a_43_02_0b_dsc_vdo,lcm";
 		lk-lcm-name = "43_02_0b";
+		/* as the selene 4.19 kernel clocks the MT6382 for this panel */
 		bdg-mm-clk = <405>;
 		bdg-rxtx-ratio = <232>;
 		reg = <1>;
@@ -631,3 +896,71 @@
 		};
 	};
 };
+
+&spi5 {
+	status = "okay";
+	#address-cells = <1>;
+	#size-cells = <0>;
+	pinctrl-names = "default";
+	pinctrl-0 = <&spislv_pins_default>;
+	mediatek,kthread-rt = <1>;
+
+	spislv@0 {
+		compatible = "mediatek,spi_slave";
+		reg = <0>;
+		spi-max-frequency = <55000000>;
+		spi-tx-bus-width = <1>;
+		spi-rx-bus-width = <1>;
+		low-speed-tick-delay = /bits/ 8 <4>;
+		low-speed-early-trans = /bits/ 8 <0>;
+		high-speed-tick-delay = /bits/ 8 <2>;
+		high-speed-early-trans = /bits/ 8 <0>;
+		slave-drive-strength = /bits/ 8 <3>;
+	};
+};
+
+&dispsys_config {
+	/*
+	 * Drive the panel from OVL0 alone: the default OVL0_2L -> RSZ0 ->
+	 * OVL0 path stalls after the first display power cycle.
+	 */
+	mediatek,single-ovl-path;
+};
+
+/* Xiaomi touch class, used by the touchfeature HAL (from the 4.19 base dts) */
+&{/} {
+	xiaomi_touch {
+		compatible = "xiaomi-touch";
+		touch,name = "xiaomi-touch";
+		status = "okay";
+	};
+
+	/* AP auxadc channel 2, read by eccci for the modem, as on 4.19 */
+	md_auxadc {
+		compatible = "mediatek,md_auxadc";
+		io-channels = <&auxadc 2>;
+		io-channel-names = "md-channel";
+	};
+
+	/*
+	 * Board NTC next to the charger (the t5 zone): AP auxadc channel 4.
+	 * The 4.19 mtk_ts_blk_ntc driver finds it by this exact node name.
+	 */
+	blk_thermal: blk_thermal {
+		compatible = "mediatek,blk_thermal_ntc";
+		io-channels = <&auxadc 4>;
+		io-channel-names = "blk_thermal-channel";
+		status = "okay";
+	};
+
+	mt_soc_playback_offload {
+		compatible = "mediatek,mt_soc_offload_common";
+	};
+};
+
+#include "mediatek/selene/cust.dtsi"
+#include "mediatek/selene/dtbo-4.19-stubs.dtsi"
+#include "mediatek/selene/sysirq.dtsi"
+#include "mediatek/selene/battery.dtsi"
+#include "mediatek/cust_mt6768_selene_camera.dtsi"
+/* End of this file, DO NOT ADD ANYTHING HERE */

@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0
 /*
  * Copyright (c) 2021 Xiaomi Corporation
+ *
+ * DRM panel driver for k19a_36_02_0a_dsc_vdo (Tianma NT36672C, 90Hz, MT6382 DSC)
+ * Used on Xiaomi Redmi 10 / Redmi Note 11 4G (selene/selenes/eos).
  */
 
 #include <linux/backlight.h>
@@ -566,6 +569,64 @@ static const struct drm_panel_funcs lcm_drm_funcs = {
 	.get_modes	= lcm_get_modes,
 };
 
+static bool lcm_is_active_panel(struct device_node *panel_node)
+{
+	struct device_node *dsi_node, *endpoint, *remote_node = NULL;
+	struct device_node *chosen;
+	const struct lcm_tag_videolfb *vfb;
+	const char *lk_key = NULL;
+	const char *lcm_str = NULL;
+	char lcm_buf[128];
+	int size = 0;
+
+	if (!of_property_read_string(panel_node, "lk-lcm-name", &lk_key) &&
+	    lk_key && *lk_key) {
+		chosen = of_find_node_by_path("/chosen");
+		if (!chosen)
+			chosen = of_find_node_by_path("/chosen@0");
+		if (chosen) {
+			vfb = of_get_property(chosen, "atag,videolfb", &size);
+			if (vfb && size > (int)offsetof(struct lcm_tag_videolfb, lcmname)) {
+				size_t len = min_t(size_t,
+						   size - offsetof(struct lcm_tag_videolfb, lcmname),
+						   sizeof(lcm_buf) - 1);
+
+				memcpy(lcm_buf, vfb->lcmname, len);
+				lcm_buf[len] = '\0';
+				if (lcm_buf[0])
+					lcm_str = lcm_buf;
+			}
+			if (!lcm_str)
+				of_property_read_string(chosen, "atag,videolfb-lcmname", &lcm_str);
+			if (!lcm_str)
+				of_property_read_string(chosen, "bootargs", &lcm_str);
+			if (lcm_str && *lcm_str) {
+				bool matched = !!strstr(lcm_str, lk_key);
+
+				of_node_put(chosen);
+				return matched;
+			}
+			of_node_put(chosen);
+		}
+	}
+
+	dsi_node = of_get_parent(panel_node);
+	if (dsi_node) {
+		endpoint = of_graph_get_next_endpoint(dsi_node, NULL);
+		if (endpoint) {
+			remote_node = of_graph_get_remote_port_parent(endpoint);
+			of_node_put(endpoint);
+		}
+		of_node_put(dsi_node);
+	}
+	if (remote_node != panel_node) {
+		of_node_put(remote_node);
+		return false;
+	}
+	of_node_put(remote_node);
+	return true;
+}
+
 static int lcm_probe(struct mipi_dsi_device *dsi)
 {
 	struct device *dev = &dsi->dev;
@@ -573,6 +634,9 @@ static int lcm_probe(struct mipi_dsi_device *dsi)
 	struct lcm *ctx;
 	u32 value = 0;
 	int ret;
+
+	if (!lcm_is_active_panel(dev->of_node))
+		return -ENODEV;
 
 	ctx = devm_kzalloc(dev, sizeof(*ctx), GFP_KERNEL);
 	if (!ctx)

@@ -109,6 +109,59 @@ static const struct snd_soc_dapm_route mt6768_mt6358_routes[] = {
 	{EXT_SPK_AMP_W_NAME, NULL, "Headphone R Ext Spk Amp"},
 };
 
+#if IS_ENABLED(CONFIG_SND_SOC_AW87559)
+static const char *const aw87xxx_mode_str[] = {
+	"Off", "Music", "Voice", "Fm", "Rcv"
+};
+static SOC_ENUM_SINGLE_EXT_DECL(aw87xxx_mode, aw87xxx_mode_str);
+
+enum {
+	AW87XXX_LEFT_CHANNEL = 0,
+	AW87XXX_RIGHT_CHANNEL = 1,
+};
+
+extern unsigned char aw87xxx_show_current_mode(int32_t channel);
+extern int aw87xxx_audio_scene_load(uint8_t mode, int32_t channel);
+
+static int aw87559_spk_mode_get(struct snd_kcontrol *kcontrol,
+				struct snd_ctl_elem_value *ucontrol)
+{
+	ucontrol->value.integer.value[0] =
+		aw87xxx_show_current_mode(AW87XXX_LEFT_CHANNEL);
+	return 0;
+}
+
+static int aw87559_spk_mode_set(struct snd_kcontrol *kcontrol,
+				struct snd_ctl_elem_value *ucontrol)
+{
+	unsigned char mode = ucontrol->value.integer.value[0];
+	int ret = aw87xxx_audio_scene_load(mode, AW87XXX_LEFT_CHANNEL);
+
+	if (ret < 0)
+		return -EPERM;
+	return 0;
+}
+
+static int aw87559_rcv_mode_get(struct snd_kcontrol *kcontrol,
+				struct snd_ctl_elem_value *ucontrol)
+{
+	ucontrol->value.integer.value[0] =
+		aw87xxx_show_current_mode(AW87XXX_RIGHT_CHANNEL);
+	return 0;
+}
+
+static int aw87559_rcv_mode_set(struct snd_kcontrol *kcontrol,
+				struct snd_ctl_elem_value *ucontrol)
+{
+	unsigned char mode = ucontrol->value.integer.value[0];
+	int ret = aw87xxx_audio_scene_load(mode, AW87XXX_RIGHT_CHANNEL);
+
+	if (ret < 0)
+		return -EPERM;
+	return 0;
+}
+#endif
+
 static const struct snd_kcontrol_new mt6768_mt6358_controls[] = {
 	SOC_DAPM_PIN_SWITCH(EXT_SPK_AMP_W_NAME),
 	SOC_ENUM_EXT("MTK_SPK_TYPE_GET", mt6768_spk_type_enum[0],
@@ -117,6 +170,12 @@ static const struct snd_kcontrol_new mt6768_mt6358_controls[] = {
 		     mt6768_spk_i2s_out_type_get, NULL),
 	SOC_ENUM_EXT("MTK_SPK_I2S_IN_TYPE_GET", mt6768_spk_type_enum[1],
 		     mt6768_spk_i2s_in_type_get, NULL),
+#if IS_ENABLED(CONFIG_SND_SOC_AW87559)
+	SOC_ENUM_EXT("aw87xxx_rcv_switch", aw87xxx_mode,
+		     aw87559_rcv_mode_get, aw87559_rcv_mode_set),
+	SOC_ENUM_EXT("aw87xxx_spk_switch", aw87xxx_mode,
+		     aw87559_spk_mode_get, aw87559_spk_mode_set),
+#endif
 };
 
 /*

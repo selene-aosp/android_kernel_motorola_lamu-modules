@@ -51,5 +51,14 @@ source "$(KCONFIG_EXT_PREFIX)drivers/input/touchscreen/ILITEK/Kconfig"
 source "$(KCONFIG_EXT_PREFIX)drivers/input/touchscreen/synaptics_dsx_96789/Kconfig"
 source "$(KCONFIG_EXT_PREFIX)drivers/input/touchscreen/synaptics_dsx_96851/Kconfig"
 source "$(KCONFIG_EXT_PREFIX)drivers/input/touchscreen/NT36532/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/input/touchscreen/NT36672C_SPI/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/input/touchscreen/NT36xxx_SPI_selene/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/input/touchscreen/focaltech_spi/Kconfig"
+
+config TOUCHSCREEN_TP_COMMON
+	tristate "Xiaomi touchpanel common sysfs helper (/sys/touchpanel)"
+	help
+	  Creates /sys/touchpanel and exports helpers for touch drivers
+	  to register double_tap, capacitive_keys and reversed_keys nodes.
 
 endif

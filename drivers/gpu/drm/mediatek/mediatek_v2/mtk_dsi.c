@@ -6629,7 +6629,7 @@ static void mtk_drm_connector_attach_property(struct drm_connector *conn)
 static int mtk_dsi_create_connector(struct drm_device *drm, struct mtk_dsi *dsi)
 {
 	int ret;
-	struct mtk_panel_params *params;
+	struct mtk_panel_params *params = NULL;
 
 	if (dsi->ext && dsi->ext->params)
 		params = dsi->ext->params;
@@ -6641,8 +6641,10 @@ static int mtk_dsi_create_connector(struct drm_device *drm, struct mtk_dsi *dsi)
 		return ret;
 	}
 
-	dsi->connector_caps.conn_caps.lcm_degree = params->lcm_degree;
-	dsi->connector_caps.conn_caps.lcm_color_mode = params->lcm_color_mode;
+	if (params) {
+		dsi->connector_caps.conn_caps.lcm_degree = params->lcm_degree;
+		dsi->connector_caps.conn_caps.lcm_color_mode = params->lcm_color_mode;
+	}
 	drm_connector_helper_add(&dsi->conn, &mtk_dsi_conn_helper_funcs);
 	mtk_drm_connector_attach_property(&dsi->conn);
 
@@ -14941,6 +14943,56 @@ static const struct of_device_id mtk_dsi_of_match[] = {
 	{},
 };
 
+static struct device_node *mtk_dsi_find_lk_panel_node(struct device_node *dsi_node)
+{
+	struct device_node *chosen, *child;
+	const struct tag_videolfb *vfb;
+	const char *lcm_str = NULL;
+	char lcm_buf[128];
+	int size = 0;
+
+	chosen = of_find_node_by_path("/chosen");
+	if (!chosen)
+		chosen = of_find_node_by_path("/chosen@0");
+	if (!chosen)
+		return NULL;
+
+	vfb = of_get_property(chosen, "atag,videolfb", &size);
+	if (vfb && size > (int)offsetof(struct tag_videolfb, lcmname)) {
+		size_t len = min_t(size_t,
+				   size - offsetof(struct tag_videolfb, lcmname),
+				   sizeof(lcm_buf) - 1);
+
+		memcpy(lcm_buf, vfb->lcmname, len);
+		lcm_buf[len] = '\0';
+		if (lcm_buf[0])
+			lcm_str = lcm_buf;
+	}
+
+	if (!lcm_str)
+		of_property_read_string(chosen, "atag,videolfb-lcmname", &lcm_str);
+	if (!lcm_str)
+		of_property_read_string(chosen, "bootargs", &lcm_str);
+
+	if (!lcm_str || !*lcm_str) {
+		of_node_put(chosen);
+		return NULL;
+	}
+
+	for_each_available_child_of_node(dsi_node, child) {
+		const char *key = NULL;
+
+		if (!of_property_read_string(child, "lk-lcm-name", &key) &&
+		    key && *key && strstr(lcm_str, key)) {
+			of_node_put(chosen);
+			return child;
+		}
+	}
+
+	of_node_put(chosen);
+	return NULL;
+}
+
 static int mtk_dsi_probe(struct platform_device *pdev)
 {
 	struct mtk_dsi *dsi;
@@ -14979,15 +15031,22 @@ static int mtk_dsi_probe(struct platform_device *pdev)
 	dsi->driver_data = (struct mtk_dsi_driver_data *)of_id->data;
 
 	if (!dsi->is_slave) {
-		endpoint = of_graph_get_next_endpoint(dev->of_node, NULL);
-		if (endpoint) {
-			remote_node = of_graph_get_remote_port_parent(endpoint);
-			if (!remote_node) {
-				dev_err(dev, "No panel connected\n");
-				ret = -ENODEV;
-				goto error;
+		remote_node = mtk_dsi_find_lk_panel_node(dev->of_node);
+		if (remote_node)
+			bdg_config_panel(remote_node);
+		else {
+			endpoint = of_graph_get_next_endpoint(dev->of_node, NULL);
+			if (endpoint) {
+				remote_node = of_graph_get_remote_port_parent(endpoint);
+				of_node_put(endpoint);
+				if (!remote_node) {
+					dev_err(dev, "No panel connected\n");
+					ret = -ENODEV;
+					goto error;
+				}
 			}
-
+		}
+		if (remote_node) {
 			dsi->bridge = of_drm_find_bridge(remote_node);
 			dsi->panel = of_drm_find_panel(remote_node);
 			of_node_put(remote_node);
@@ -15097,8 +15156,6 @@ static int mtk_dsi_probe(struct platform_device *pdev)
 			goto error;
 		}
 
-
-		irq_set_status_flags(irq, IRQ_TYPE_LEVEL_HIGH);
 		ret = devm_request_irq(
 			&pdev->dev, irq, dsi->driver_data->irq_handler,
 			IRQF_TRIGGER_NONE | IRQF_SHARED, dev_name(&pdev->dev), dsi);

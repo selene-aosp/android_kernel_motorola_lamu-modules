@@ -842,7 +842,8 @@ config DRM_PANEL_K19A_36_02_0A_DSC_VDO
 	depends on BACKLIGHT_CLASS_DEVICE
 	help
 	  Say Y or M here to enable support for the k19a_36_02_0a_dsc_vdo
-	  1080x2400 90Hz MT6382 DSC VDO panel.
+	  1080x2400 90Hz MT6382 DSC VDO panel (Tianma NT36672C) used on
+	  Xiaomi Redmi 10 / Redmi Note 11 4G (selene/selenes/eos).
 
 config DRM_PANEL_K19A_43_02_0B_DSC_VDO
 	tristate "k19a 43 02 0b dsc vdo panel (Truly NT36672C)"
@@ -851,7 +852,8 @@ config DRM_PANEL_K19A_43_02_0B_DSC_VDO
 	depends on BACKLIGHT_CLASS_DEVICE
 	help
 	  Say Y or M here to enable support for the k19a_43_02_0b_dsc_vdo
-	  1080x2400 90Hz MT6382 DSC VDO panel .
+	  1080x2400 90Hz MT6382 DSC VDO panel (Truly NT36672C) used on
+	  Xiaomi Redmi 10 / Redmi Note 11 4G (selene/selenes/eos).
 
 config DRM_PANEL_K19A_36_03_0C_DSC_VDO
 	tristate "k19a 36 03 0c dsc vdo panel (Tianma FT8720M)"
@@ -860,4 +862,5 @@ config DRM_PANEL_K19A_36_03_0C_DSC_VDO
 	depends on BACKLIGHT_CLASS_DEVICE
 	help
 	  Say Y or M here to enable support for the k19a_36_03_0c_dsc_vdo
-	  1080x2400 90Hz MT6382 DSC VDO panel.
+	  1080x2400 90Hz MT6382 DSC VDO panel (Tianma FT8720M) used on
+	  Xiaomi Redmi 10 / Redmi Note 11 4G (selene/selenes/eos).

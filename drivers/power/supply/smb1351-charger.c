@@ -811,6 +811,8 @@ static int smb1351_probe(struct i2c_client *client)
 
 static const struct of_device_id smb1351_of_match[] = {
 	{ .compatible = "qcom,smb1351-charger" },
+	/* selene's stock 4.19 dtbo, applied by LK, overrides it with this */
+	{ .compatible = "qcom,smb1351_charger" },
 	{ }
 };
 MODULE_DEVICE_TABLE(of, smb1351_of_match);
