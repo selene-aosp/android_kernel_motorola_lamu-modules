@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: GPL-2.0-only
+#
+# Fingerprint sensor drivers (TEE based)
+#
+
+menu "Fingerprint support"
+	depends on INPUT
+
+config GOODIX_FINGERPRINT
+	tristate "Goodix TEE fingerprint driver"
+	depends on SPI && MICROTRUST_TEE_SUPPORT
+	help
+	  Goodix GF3208/GF5206 style fingerprint sensor driver that only
+	  controls power, reset and IRQ and hands the SPI bus to the TEE.
+	  It also owns the SPI device that the FPC driver reuses.
+	  Say M here to build goodix_fp.ko.
+
+endmenu
