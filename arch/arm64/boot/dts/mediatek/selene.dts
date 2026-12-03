@@ -111,6 +111,7 @@
 		decouple = <0>;
 		status = "okay";
 
+		/* channel nodes are parsed by the led191 driver (no ID table in the core) */
 		channel@1 {
 			type = <0>;
 			ct = <0>;
@@ -917,6 +918,34 @@
 		high-speed-early-trans = /bits/ 8 <0>;
 		slave-drive-strength = /bits/ 8 <3>;
 	};
+};
+
+&{/ccu@1a0b1000} {
+	/* lib3a.ccu of this device is unsigned, as the 4.19 driver allowed */
+	mediatek,skip-fw-cert;
+};
+
+&mddriver {
+	/*
+	 * The modem trips a DEVAPC violation on INFRASYS_CCIF0_MD as soon as
+	 * it is released from reset, and the kernel BUG()s. Keep it off until
+	 * the modem domain permissions are sorted out; the CCCI modules still
+	 * load and provide the symbols audio needs.
+	 */
+	status = "disabled";
+};
+
+&mt6358rtc {
+	/* PSCI SYSTEM_OFF of this ATF resets the SoC: power off through the PMIC */
+	mediatek,pmic-poweroff;
+};
+
+&dvfsrc {
+	/*
+	 * The ATF has no VCOREFS_CONTROL call: bring DVFSRC up through the
+	 * legacy SPM interface with the LPDDR4X-3600 SPM firmware (index 1).
+	 */
+	mediatek,legacy-spmfw-idx = <1>;
 };
 
 &dispsys_config {
