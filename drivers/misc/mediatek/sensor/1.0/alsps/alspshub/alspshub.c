@@ -92,10 +92,19 @@ enum {
 } CMC_TRC;
 
 /* +20240617 wnn add mtk sensor 1.0 flicker support start */
+#if IS_ENABLED(CONFIG_MTK_REAR_ALS_HUB)
 extern void rearals_set_caliobj_offset(int32_t offset);
 extern int rearals_factory_enable_sensor(bool enabledisable, int64_t sample_periods_ms);
 extern int rearals_factory_get_enable(void);
 extern int rearals_factory_get_data(int32_t sensor_data[3]);
+#else
+/* The rear ALS hooks live in situationhub, built with CONFIG_MTK_REAR_ALS_HUB */
+static inline void rearals_set_caliobj_offset(int32_t offset) { }
+static inline int rearals_factory_enable_sensor(bool enabledisable,
+		int64_t sample_periods_ms) { return -ENODEV; }
+static inline int rearals_factory_get_enable(void) { return 0; }
+static inline int rearals_factory_get_data(int32_t sensor_data[3]) { return -ENODEV; }
+#endif
 /* -20240617 wnn add mtk sensor 1.0 flicker support end */
 
 long alspshub_read_ps(u8 *ps)
@@ -546,8 +555,10 @@ static void alspshub_init_done_work(struct work_struct *work)
 			CUST_ACTION_GET_SENSOR_INFO, &als_info);
 		if (ret < 0)
 			pr_err("get als info failed.\n");
+#if IS_ENABLED(CONFIG_OEM_DEVINFO)
 		else
 			FULL_PRODUCT_DEVICE_INFO(ID_LSENSOR, als_info.name);
+#endif
 	}
 
 		{
@@ -556,8 +567,10 @@ static void alspshub_init_done_work(struct work_struct *work)
 			CUST_ACTION_GET_SENSOR_INFO, &ps_info);
 		if (ret < 0)
 			pr_err("get ps info failed.\n");
+#if IS_ENABLED(CONFIG_OEM_DEVINFO)
 		else
 			FULL_PRODUCT_DEVICE_INFO(ID_PSENSOR, ps_info.name);
+#endif
 	}
 	//TN modified by db 20230720 END
 

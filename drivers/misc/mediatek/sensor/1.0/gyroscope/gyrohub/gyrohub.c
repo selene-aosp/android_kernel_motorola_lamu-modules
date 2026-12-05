@@ -446,8 +446,10 @@ static void scp_init_work_done(struct work_struct *work)
 			CUST_ACTION_GET_SENSOR_INFO, &gyro_info);
 		if (ret < 0)
 			pr_err("get gyro info failed.\n");
+#if IS_ENABLED(CONFIG_OEM_DEVINFO)
 		else
 			FULL_PRODUCT_DEVICE_INFO(ID_GYRO, gyro_info.name);
+#endif
 	}
 	//TN modified by db 20230720 END
 

@@ -368,13 +368,12 @@ static int mtk_usb_extcon_set_vbus_v1(struct mtk_extcon_info *extcon, bool is_on
 static int mtk_usb_extcon_set_vbus(struct mtk_extcon_info *extcon,
 							bool is_on)
 {
-	int ret;
+	int ret = 0;
 #if IS_ENABLED(CONFIG_OEM_SWITCH_CHARGER)
 	ret = mtk_usb_extcon_set_vbus_v1(extcon, is_on);
 #else
 	struct regulator *vbus = extcon->vbus;
 	struct device *dev = extcon->dev;
-	int ret;
 
 	/* vbus is optional */
 	if (!vbus || extcon->vbus_on == is_on)

@@ -412,8 +412,10 @@ static void scp_init_work_done(struct work_struct *work)
 			CUST_ACTION_GET_SENSOR_INFO, &acc_info);
 		if (ret < 0)
 			pr_err("get acc info failed.\n");
+#if IS_ENABLED(CONFIG_OEM_DEVINFO)
 		else
 			FULL_PRODUCT_DEVICE_INFO(ID_GSENSOR, acc_info.name);
+#endif
 	}
 	//TN modified by db 20240720 END
 	
