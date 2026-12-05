@@ -156,7 +156,7 @@ static void print_send_buffer(struct nqx_dev *nqx_dev, unsigned char *buf, int l
 		len = MAX_I2C_DUMP_SIZE - 1;
 
 	for (i = 0; i < len; i++) {
-		snprintf(output + i * 2, 3, "%02x ", buf[i]);
+		snprintf(output + i * 2, 3, "%02x", buf[i]);
 	}
 	dev_warn(&nqx_dev->client->dev, "%3d > %s\n", len, output);
 }
@@ -170,7 +170,7 @@ static void print_recv_buffer(struct nqx_dev *nqx_dev, unsigned char *buf, int l
 		len = MAX_I2C_DUMP_SIZE - 1;
 
 	for (i = 0; i < len; i++) {
-		snprintf(output + i * 2, 3, "%02x ", buf[i]);
+		snprintf(output + i * 2, 3, "%02x", buf[i]);
 	}
 	dev_warn(&nqx_dev->client->dev, "%3d < %s\n", len, output);
 }
