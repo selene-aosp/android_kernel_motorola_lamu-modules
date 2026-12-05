@@ -18,6 +18,7 @@
 #include <linux/of_address.h>
 #include <linux/of_fdt.h>
 #include <linux/of_irq.h>
+#include <linux/of_platform.h>
 #include <linux/platform_device.h>
 #include <linux/poll.h>         /* needed by poll */
 #include <linux/sched.h>
@@ -1881,6 +1882,61 @@ static struct platform_driver mtk_scpsys_device = {
 };
 
 /*
+ * scp_device_probe() did not run while mtk_scp_device was registered.
+ * Log the state of the "mediatek,scp" device (exists? bound? suppliers?
+ * async?), then try one explicit attach. A probe that runs prints the usual
+ * initcall_debug "probe of ... returned" line.
+ */
+static void scp_diag_and_retry_attach(void)
+{
+	struct device_node *np;
+	struct platform_device *pdev;
+	struct device *dev;
+	struct device_link *link;
+	struct fwnode_link *flink;
+	int ret;
+
+	np = of_find_matching_node(NULL, scp_of_ids);
+	if (!np) {
+		pr_err("[SCP] diag: no DT node matches mediatek,scp\n");
+		return;
+	}
+
+	pdev = of_find_device_by_node(np);
+	if (!pdev) {
+		pr_err("[SCP] diag: %pOF available=%d populated=%d, no platform device\n",
+		       np, of_device_is_available(np),
+		       of_node_check_flag(np, OF_POPULATED));
+		of_node_put(np);
+		return;
+	}
+	dev = &pdev->dev;
+
+	pr_err("[SCP] diag: %s registered=%d driver=%s links.status=%d can_match=%d of_node_reused=%d override=%s probe_type=%d async_req=%d\n",
+	       dev_name(dev), device_is_registered(dev),
+	       dev->driver ? dev->driver->name : "none",
+	       dev->links.status, dev->can_match, dev->of_node_reused,
+	       pdev->driver_override ? pdev->driver_override : "none",
+	       mtk_scp_device.driver.probe_type,
+	       THIS_MODULE->async_probe_requested);
+	list_for_each_entry(flink, &np->fwnode.suppliers, c_hook)
+		pr_err("[SCP] diag: waits for fwnode supplier %pfwf\n",
+		       flink->supplier);
+	list_for_each_entry(link, &dev->links.suppliers, c_node)
+		pr_err("[SCP] diag: devlink supplier %s status=%d flags=0x%x\n",
+		       dev_name(link->supplier), link->status, link->flags);
+
+	if (!dev->driver && device_is_registered(dev)) {
+		ret = device_attach(dev);
+		pr_err("[SCP] diag: retry device_attach(%s)=%d scp_enable=%u\n",
+		       dev_name(dev), ret, scp_enable[SCP_A_ID]);
+	}
+
+	put_device(dev);
+	of_node_put(np);
+}
+
+/*
  * driver initialization entry point
  */
 static int __init scp_init(void)
@@ -1938,6 +1994,9 @@ static int __init scp_init(void)
 		pr_err("[SCP] scpsys probe fail\n");
 		goto err_1;
 	}
+
+	if (!scp_enable[SCP_A_ID])
+		scp_diag_and_retry_attach();
 
 	/* skip initial if dts status = "disable" */
 	if (!scp_enable[SCP_A_ID]) {
