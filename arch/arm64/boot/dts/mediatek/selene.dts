@@ -987,6 +987,26 @@
 	mt_soc_playback_offload {
 		compatible = "mediatek,mt_soc_offload_common";
 	};
+
+	/*
+	 * Type-C port config of the WUSB3801 (usb_type_c@60 from the stock
+	 * dtbo). 4.19 got it from mt6370_pd.dtsi (selene variant). The driver
+	 * finds it with of_find_node_by_name(NULL, "type_c_port0"), i.e. by
+	 * this exact node name, and mtk_ctd/pd_adapter then look the tcpc up
+	 * by the mt-tcpc,name string. No label: mt6370_typec is taken by the
+	 * mt6370 tcpc child. pd-data is omitted: WUSB3801 has no PD engine.
+	 */
+	type_c_port0 {
+		mt-tcpc,name = "type_c_port0"; /* tcpc_device's name */
+		/* 0: Unknown, 1: SNK, 2: SRC, 3: DRP, 4: Try.SRC, 5: Try.SNK */
+		mt-tcpc,role_def = <5>;
+		mt-tcpc,rp_level = <1>; /* 0: Default, 1: 1.5, 2: 3.0 */
+		/* 0: Never, 1: Always, 2: EMarkOnly, 3: StartOnly */
+		mt-tcpc,vconn_supply = <1>;
+		mt-tcpc,notifier_supply_num = <3>; /* gauge v3.0 */
+		mt6370pd,intr_gpio = <&pio 41 0x0>;
+		mt6370pd,intr_gpio_num = <41>;
+	};
 };
 
 #include "mediatek/selene/cust.dtsi"
