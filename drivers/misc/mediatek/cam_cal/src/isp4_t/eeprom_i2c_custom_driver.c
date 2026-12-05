@@ -170,6 +170,8 @@ unsigned int Custom_read_region(struct i2c_client *client, unsigned int addr,
 		return 0;
 }
 
+/* lamu sensors; their OTP data lives in the lamu imgsensor drivers */
+#ifndef IMGSENSOR_PROJECT_SELENE
 unsigned int gc08a8_read_region(struct i2c_client *client, unsigned int addr,
                                 unsigned char *data, unsigned int size)
 {
@@ -501,3 +503,4 @@ unsigned int gc08a8spy_read_region(struct i2c_client *client, unsigned int addr,
     }
     return size;
 }
+#endif /* IMGSENSOR_PROJECT_SELENE */

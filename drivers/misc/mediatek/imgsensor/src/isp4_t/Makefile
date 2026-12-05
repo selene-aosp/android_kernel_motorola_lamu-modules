@@ -1,5 +1,9 @@
 # SPDX-License-Identifier: GPL-2.0
 # Copyright (C) 2020 MediaTek Inc.
+# selene picks its sensors and camera_hw from camera_project/selene.
+ifeq ($(subst $\",,$(CONFIG_MTK_SENSOR_PROJECT)),selene)
+include $(DEVICE_MODULES_PATH)/drivers/misc/mediatek/imgsensor/src/isp4_t/Makefile.selene
+else
 MTK_PLATFORM := isp4_t
 MTK_SENSOR_PROJECT := $(subst $\",,$(CONFIG_MTK_SENSOR_PROJECT))
 COMMON_VERSION := v1
@@ -96,3 +100,4 @@ subdir-ccflags-y += -I$(IMGSENSOR_DRIVER_PATH)/$(MTK_PLATFORM)/camera_hw
 endif
 $(info IMGSENSOR_DRIVER_OBJ : $(IMGSENSOR_DRIVER_OBJ))
 $(info IMGSENSOR_DRIVER_OBJ subdir-ccflags-y : $(subdir-ccflags-y))
+endif

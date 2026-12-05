@@ -48,7 +48,7 @@ struct stCAM_CAL_LIST_STRUCT g_camCalList[] = {
 	{OV50C40_QTECH_MAIN_SENSOR_CN_ID, 0xA2, Common_read_region},
 	{IMX355_SUNNY_ULTRA_SENSOR_CN_ID, 0xA0, Common_read_region},
 	{IMX355_AAC_ULTRA_SENSOR_CN_ID, 0xA0, Common_read_region},
-#endif
+#else
 	/*Below is commom sensor */
 	{S5KJNSSQ_SENSOR_ID, 0xA0, Common_read_region},
 	{GC50F6_SENSOR_ID, 0xA0, Common_read_region},
@@ -59,6 +59,7 @@ struct stCAM_CAL_LIST_STRUCT g_camCalList[] = {
 	{GC05A2_SENSOR_ID,   0x7E, gc05a2sub_read_region},
 	{SC520CS_SENSOR_ID,  0x6C, sc520cs_read_region},
 	{GC08A8SPY_SENSOR_ID,0x62, gc08a8spy_read_region},
+#endif
     /*  ADD before this line */
 	{0, 0, 0}       /*end of list */
 };
