@@ -95,7 +95,7 @@ define_mgk(
     device_user_modules = mgk_64_device_user_modules,
     platform_device_user_modules = mgk_64_platform_device_user_modules,
     symbol_list = mgk_kmi_symbol_list,
-    dtb_files = ["mt6768.dtb", "selene.dtbo"] if mgk_selene else ["mt6768.dtb", "lamu.dtbo", "lamulite.dtbo"],
+    dtb_files = ["mt6768-selene.dtb", "selene.dtbo"] if mgk_selene else ["mt6768.dtb", "lamu.dtbo", "lamulite.dtbo"],
     dtbo_config = "//kernel_device_modules-6.6/arch/arm64/boot/dts:dtbo_selene.cfg" if mgk_selene else "//kernel_device_modules-6.6/arch/arm64/boot/dts:dtbo.cfg",
     build_dtbo_image = True,
 )

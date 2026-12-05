@@ -1,7 +1,7 @@
 . ${ROOT_DIR}/${DEVICE_MODULES_DIR}/build.config.mtk_kernel_device_modules
 
 FILES="
-${DEVICE_MODULES_REL_DIR}/arch/arm64/boot/dts/mediatek/mt6768.dtb
+${DEVICE_MODULES_REL_DIR}/arch/arm64/boot/dts/mediatek/mt6768-selene.dtb
 ${DEVICE_MODULES_REL_DIR}/arch/arm64/boot/dts/mediatek/selene.dtbo
 "
 
