@@ -2220,6 +2220,24 @@ def get_overlay_modules_list():
         mgk_64_platform_device_modules.pop("drivers/soc/mediatek/devapc/device-apc-mt6989.ko")
         mgk_64_platform_device_modules.pop("drivers/soc/mediatek/devapc/device-apc-mt6991.ko")
 
+    if "vendor/selene.config" in DEFCONFIG_OVERLAYS:
+        mgk_64_device_modules.append("drivers/oem/misc.ko")
+        mgk_64_device_modules.append("drivers/oem/hqsysfs/hqsysfs.ko")
+        mgk_64_device_modules.append("drivers/oem/hqsysfs/hqsys_pcba.ko")
+        mgk_64_device_modules.append("drivers/oem/thermal/mtk_xiaomi_thermal.ko")
+        mgk_64_device_modules.append("drivers/dma-buf/heaps/mtk_ion_compat.ko")
+        mgk_64_device_modules.append("drivers/video/backlight/ktd3136.ko")
+        mgk_64_device_modules.append("drivers/video/backlight/lm3697.ko")
+        mgk_64_device_modules.append("drivers/gpu/drm/panel/panel-k19a-36-02-0a-dsc-vdo.ko")
+        mgk_64_device_modules.append("drivers/gpu/drm/panel/panel-k19a-36-03-0c-dsc-vdo.ko")
+        mgk_64_device_modules.append("drivers/gpu/drm/panel/panel-k19a-43-02-0b-dsc-vdo.ko")
+        mgk_64_device_modules.append("drivers/input/touchscreen/tp_common.ko")
+        mgk_64_device_modules.append("drivers/input/touchscreen/NT36xxx_SPI_selene/nt36xxx_spi_selene.ko")
+        mgk_64_device_modules.append("drivers/input/touchscreen/focaltech_spi/focaltech_ft8720.ko")
+        mgk_64_device_modules.append("drivers/gpu/mediatek/gpu_mali/mali_valhall/mali-r56p0/drivers/gpu/arm/midgard/mali_kbase.ko")
+        mgk_64_device_modules.append("drivers/misc/mediatek/flashlight/flashlights-led191.ko")
+        mgk_64_device_modules.append("sound/soc/codecs/aw87559/snd-soc-aw87559.ko")
+
     if "lamu_overlay.config" in DEFCONFIG_OVERLAYS:
         mgk_64_device_modules.append("oem/devinfo/oem_devinfo.ko")
         mgk_64_device_modules.append("oem/panel/ocp2131_i2c.ko")

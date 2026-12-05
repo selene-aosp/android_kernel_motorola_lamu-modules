@@ -13,6 +13,9 @@
 # limitations under the License.
 
 load("//build/kernel/kleaf:kernel.bzl", "kernel_dtstree")
+load("@mgk_info//:dict.bzl", "DEFCONFIG_OVERLAYS")
+
+mgk_selene = "vendor/selene.config" in DEFCONFIG_OVERLAYS.split(" ")
 kernel_dtstree(
     name = "mtk_dt",
     srcs = glob(
@@ -38,10 +41,12 @@ kernel_dtstree(
 filegroup(
     name = "mtk_dtbo",
     srcs = [
+        "//kernel_device_modules-6.6:mgk_64_k66.user/selene.dtbo",
+    ] if mgk_selene else [
         "//kernel_device_modules-6.6:mgk_64_k66.user/lamu.dtbo",
-        "//kernel_device_modules-6.6:mgk_64_k66.user/lamulite.dtbo"
+        "//kernel_device_modules-6.6:mgk_64_k66.user/lamulite.dtbo",
     ],
     visibility = ["//visibility:public"],
 )
 
-exports_files(["dtbo.cfg"])
+exports_files(["dtbo.cfg", "dtbo_selene.cfg"])
