@@ -258,7 +258,7 @@ aliases {
 				<0>, /*MTK_DRM_OPT_SODI_SUPPORT*/
 				<1>, /*MTK_DRM_OPT_IDLE_MGR*/
 				<0>, /*MTK_DRM_OPT_IDLEMGR_SWTCH_DECOUPLE*/
-				<1>, /*MTK_DRM_OPT_IDLEMGR_BY_REPAINT*/
+				<0>, /*MTK_DRM_OPT_IDLEMGR_BY_REPAINT*/
 				<0>, /*MTK_DRM_OPT_IDLEMGR_ENTER_ULPS*/
 				<0>, /*MTK_DRM_OPT_IDLEMGR_KEEP_LP11*/
 				<1>, /*MTK_DRM_OPT_DYNAMIC_RDMA_GOLDEN_SETTING*/
@@ -496,10 +496,10 @@ aliases {
 	/* chosen */
 	chosen: chosen {
 		bootargs = "console=tty0 root=/dev/ram \
-vmalloc=400M swiotlb=noforce \
+vmalloc=496M swiotlb=noforce \
 8250.nr_uarts=2 \
 cgroup.memory=nosocket,nokmem \
-firmware_class.path=/vendor/firmware \
+firmware_class.path=/vendor/firmware,/system/vendor/firmware,/system/etc/firmware \
 loop.max_part=7 user_debug=31 \
 initcall_debug=1 \
 transparent_hugepage=never clk_ignore_unused=1";

@@ -841,4 +841,3 @@ static int get_md1_c2k_dbm_power(u32 *share_mem,
 	return pa_power + rf_power;
 }
 #endif /*MD_POWER_METER_ENABLE*/
-

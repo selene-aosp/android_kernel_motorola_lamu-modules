@@ -691,4 +691,3 @@ int fbt_cpu_ctrl_exit(void)
 
 	return 0;
 }
-

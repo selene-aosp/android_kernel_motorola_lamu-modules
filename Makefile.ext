@@ -4,6 +4,8 @@ ifeq ($(CONFIG_DEVICE_MODULES_ALLOW_BUILTIN),y)
 
 LINUXINCLUDE := $(DEVCIE_MODULES_INCLUDE) $(LINUXINCLUDE)
 
+subdir-ccflags-y += -I$(DEVICE_MODULES_PATH)/include -I$(DEVICE_MODULES_PATH)/include/uapi
+
 subdir-ccflags-y += -Werror \
 		-I$(srctree)/$(src)/include \
 		-I$(srctree)/$(src)/include/uapi \
@@ -18,6 +20,8 @@ obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/memory/
 obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/iio/adc/
 
 obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/mfd/
+
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/oem/
 
 obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/nvmem/
 
@@ -122,4 +126,6 @@ obj-y += ../$(DEVICE_MODULES_REL_DIR)/oem/
 #TN Begin modified by hao.jia/809321 20240702 CR/EKLAMU-202
 obj-y += ../$(DEVICE_MODULES_REL_DIR)/oem/tinno_charger
 #TN End modified by hao.jia/809321 20240702 CR/EKLAMU-202
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/video/backlight/
+
 endif

@@ -15,3 +15,4 @@ DTC_FLAGS += -@
 
 dtb-$(CONFIG_ARCH_MEDIATEK) += mt6768.dtb
 dtb-$(CONFIG_ARCH_MEDIATEK) += lamu.dtbo lamulite.dtbo
+dtb-$(CONFIG_MATCH_XIAOMI_SELENE) += selene.dtb

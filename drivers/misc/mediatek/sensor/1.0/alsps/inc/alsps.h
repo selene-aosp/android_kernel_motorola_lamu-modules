@@ -68,6 +68,7 @@ struct als_control_path {
 	int (*taptap_set)(uint8_t *data, uint8_t count);
 #endif
 	/*TN add taptap by jiawei.zou 20240831 EKLAMU-1449 end*/
+	int (*set_lcm_info)(int lcm_info);	/* panel type, optional */
 	int (*rgbw_enable)(int en);
 	int (*rgbw_batch)(int flag, int64_t samplingPeriodNs,
 		int64_t maxBatchReportLatencyNs);

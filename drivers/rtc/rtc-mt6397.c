@@ -4,6 +4,7 @@
 * Author: Tianping.Fang <tianping.fang@mediatek.com>
 */
 
+#include <linux/delay.h>
 #include <linux/err.h>
 #include <linux/interrupt.h>
 #include <linux/mfd/mt6397/core.h>
@@ -11,6 +12,7 @@
 #include <linux/mutex.h>
 #include <linux/of_device.h>
 #include <linux/platform_device.h>
+#include <linux/power_supply.h>
 #include <linux/regmap.h>
 #include <linux/rtc.h>
 #include <linux/mfd/mt6397/rtc.h>
@@ -1086,6 +1088,104 @@ static int rtc_lpsd_restore_al_mask(struct device *dev)
 }
 #endif
 
+#ifdef SUPPORT_FASTBOOT_MARK
+static struct mt6397_rtc *mtk_rtc_fastboot_ctx;
+
+static int mtk_rtc_fastboot_notify(struct notifier_block *nb, unsigned long action, void *data)
+{
+	struct mt6397_rtc *rtc = mtk_rtc_fastboot_ctx;
+	const char *cmd = data;
+
+	if (!rtc || action != SYS_RESTART || !cmd || strcmp(cmd, "bootloader"))
+		return NOTIFY_DONE;
+
+	/* No mutex: may run late in the restart path; nothing else touches PDN1 here. */
+	if (!regmap_update_bits(rtc->regmap, rtc->addr_base + RTC_PDN1,
+				RTC_PDN1_FAST_BOOT, RTC_PDN1_FAST_BOOT))
+		mtk_rtc_write_trigger(rtc);
+	pr_notice("mt6397-rtc: fastboot mark set for reboot bootloader\n");
+	return NOTIFY_DONE;
+}
+
+static struct notifier_block mtk_rtc_fastboot_nb = {
+	.notifier_call = mtk_rtc_fastboot_notify,
+	.priority = 200,	/* before the restart handlers */
+};
+#endif /* SUPPORT_FASTBOOT_MARK */
+
+/*
+ * Power off through the PMIC, as the 4.19 MediaTek RTC driver did: arm the
+ * RTC for the next power on, then drop PWRHOLD so the PMIC cuts power. The
+ * PSCI SYSTEM_OFF of some MT6768 ATFs resets the SoC instead.
+ *
+ * This runs at the power off prepare stage: the devices are shut down
+ * already and the RTC write trigger and the PMIC wrapper may still sleep.
+ */
+#define MT6358_PWRHOLD_REG	0xa08
+#define MT6358_PWRHOLD		BIT(0)
+
+#define RTC_PDN1_KPOC		BIT(14)
+
+/*
+ * With a charger attached the PMIC powers the device back on right away and
+ * the bootloader boots Android. Mark power off charging in RTC PDN1 bit 14
+ * instead (4.19: rtc_mark_kpoc()) and leave the power on: the PSCI
+ * SYSTEM_OFF that follows resets the SoC and the bootloader then starts
+ * power off charging.
+ */
+static bool mtk_rtc_charger_online(struct mt6397_rtc *rtc)
+{
+	union power_supply_propval val = {};
+	struct power_supply *psy;
+	const char *name;
+	bool online;
+
+	if (of_property_read_string(rtc->rtc_dev->dev.parent->of_node,
+				    "mediatek,kpoc-charger-psy", &name))
+		return false;
+
+	psy = power_supply_get_by_name(name);
+	if (!psy)
+		return false;
+
+	online = !power_supply_get_property(psy, POWER_SUPPLY_PROP_ONLINE,
+					    &val) && val.intval;
+	power_supply_put(psy);
+	return online;
+}
+
+static int mtk_rtc_pmic_power_off(struct sys_off_data *data)
+{
+	struct mt6397_rtc *rtc = data->cb_data;
+
+	if (mtk_rtc_charger_online(rtc)) {
+		if (!regmap_update_bits(rtc->regmap,
+					rtc->addr_base + RTC_PDN1,
+					RTC_PDN1_KPOC, RTC_PDN1_KPOC))
+			mtk_rtc_write_trigger(rtc);
+		dev_info(&rtc->rtc_dev->dev,
+			 "charger attached, reset into power off charging\n");
+		return NOTIFY_DONE;
+	}
+
+	regmap_write(rtc->regmap, rtc->addr_base + RTC_BBPU,
+		     RTC_BBPU_KEY | RTC_BBPU_CLR | RTC_BBPU_PWREN);
+	regmap_write(rtc->regmap, rtc->addr_base + RTC_AL_MASK,
+		     RTC_AL_MASK_DOW);
+	mtk_rtc_write_trigger(rtc);
+
+	regmap_write(rtc->regmap, rtc->addr_base + RTC_BBPU,
+		     RTC_BBPU_KEY | RTC_BBPU_CLR | RTC_BBPU_PWREN |
+		     RTC_BBPU_RELOAD);
+	mtk_rtc_write_trigger(rtc);
+
+	regmap_update_bits(rtc->regmap, MT6358_PWRHOLD_REG, MT6358_PWRHOLD, 0);
+	mdelay(1000);
+
+	dev_err(&rtc->rtc_dev->dev, "PMIC power off failed\n");
+	return NOTIFY_DONE;
+}
+
 static int mtk_rtc_probe(struct platform_device *pdev)
 {
 	struct resource *res;
@@ -1179,6 +1279,19 @@ static int mtk_rtc_probe(struct platform_device *pdev)
 		rtc->data->eosc_cali_version == EOSC_CALI_MT6358_SERIES)
 		rtc_lpsd_restore_al_mask(&pdev->dev);
 #endif
+#ifdef SUPPORT_FASTBOOT_MARK
+	mtk_rtc_fastboot_ctx = rtc;
+	if (register_reboot_notifier(&mtk_rtc_fastboot_nb))
+		dev_warn(&pdev->dev, "fastboot reboot notifier not registered\n");
+#endif
+
+	if (of_property_read_bool(pdev->dev.of_node, "mediatek,pmic-poweroff") &&
+	    devm_register_sys_off_handler(&pdev->dev,
+					  SYS_OFF_MODE_POWER_OFF_PREPARE,
+					  SYS_OFF_PRIO_HIGH,
+					  mtk_rtc_pmic_power_off, rtc))
+		dev_warn(&pdev->dev, "PMIC power off handler not registered\n");
+
 	return devm_rtc_register_device(rtc->rtc_dev);
 }
 

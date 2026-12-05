@@ -494,7 +494,7 @@ static void gpu_util_history_update(struct GpuUtilization_Ex *util_ex)
 		//MBrain: loading
 		loading = util_ex->util_iter;
 	} else if (workload_mode == WORKLOAD_MAX_ITERMCU) {
-		unsigned int util_temp = MAX(util_ex->util_iter, util_ex->util_mcu);
+		unsigned int util_temp = max(util_ex->util_iter, util_ex->util_mcu);
 
 		g_util_hs.gpu_frame_property.workload +=
 			div_u64(max_workload * util_temp, 100);
@@ -560,14 +560,14 @@ static unsigned int gpu_util_history_query_loading(unsigned int window_size_us ,
 		// calculate loading based on different loading mode
 		loading_mode = ged_get_dvfs_loading_mode();
 		if (loading_mode == LOADING_MAX_3DTA_COM) {
-			his_loading = MAX(util_ex->util_3d, util_ex->util_ta) +
+			his_loading = max(util_ex->util_3d, util_ex->util_ta) +
 				util_ex->util_compute;
 		} else if (loading_mode == LOADING_MAX_3DTA) {
-			his_loading = MAX(util_ex->util_3d, util_ex->util_ta);
+			his_loading = max(util_ex->util_3d, util_ex->util_ta);
 		} else if (loading_mode == LOADING_ITER) {
 			his_loading = util_ex->util_iter;
 		} else if (loading_mode == LOADING_MAX_ITERMCU) {
-			his_loading = MAX(util_ex->util_iter,
+			his_loading = max(util_ex->util_iter,
 				util_ex->util_mcu);
 		} else if (loading_mode == LOADING_UNION_ITERMCU) {
 			his_loading = util_ex->util_iter_u_mcu;
@@ -642,7 +642,7 @@ static void gpu_util_history_query_lb_counter(unsigned int window_size_us,
 		// calculate loading based on different loading mode
 		loading_mode = ged_get_dvfs_loading_mode();
 		if (loading_mode == LOADING_MAX_ITERMCU) {
-			counters->gpuactive += MAX(util_ex->util_iter_raw,
+			counters->gpuactive += max(util_ex->util_iter_raw,
 								util_ex->util_mcu_raw);
 		} else {   // LOADING_ACTIVE or unknown mode
 			counters->gpuactive += util_ex->util_active_raw;
@@ -709,7 +709,7 @@ static void gpu_util_history_query_specific_loading(
 			his_loading = util_ex->util_active;
 
 		// find max loading during window size
-		max_loading = MAX(max_loading, his_loading);
+		max_loading = max(max_loading, his_loading);
 
 		// check if mcu > iter
 		if (util_ex->util_mcu >= max_mcu_th &&

@@ -56,7 +56,7 @@ static long register_shared_param_buf(struct service_handler *handler)
 	}
 
 #ifdef UT_DMA_ZONE
-	handler->param_buf = (void *)__get_free_pages(GFP_KERNEL | GFP_DMA,
+	handler->param_buf = (void *)__get_free_pages(GFP_KERNEL | GFP_DMA32,
 				get_order(ROUND_UP(handler->size, SZ_4K)));
 #else
 	handler->param_buf = (void *)__get_free_pages(GFP_KERNEL,
@@ -121,7 +121,7 @@ static int reetime_handle(struct NQ_entry *entry)
 	block_p = entry->block_p;
 
 	if (time_type == GET_UPTIME) {
-		getboottime64(&tp);
+		ktime_get_boottime_ts64(&tp);
 		tv_sec = tp.tv_sec;
 		tv_usec = tp.tv_nsec / 1000;
 	} else {

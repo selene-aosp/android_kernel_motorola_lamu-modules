@@ -218,7 +218,6 @@ static int dramc_probe(struct platform_device *pdev)
 	int ret;
 
 	pr_info("%s: module probe.\n", __func__);
-	dramc_pdev = pdev;
 	dramc_dev_ptr = devm_kmalloc(&pdev->dev,
 		sizeof(struct dramc_dev_t), GFP_KERNEL);
 
@@ -498,6 +497,7 @@ static int dramc_probe(struct platform_device *pdev)
 	}
 
 	platform_set_drvdata(pdev, dramc_dev_ptr);
+	dramc_pdev = pdev;
 	pr_info("%s: DRAM data type = %d\n", __func__,
 		mtk_dramc_get_ddr_type());
 

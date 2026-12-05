@@ -1,0 +1,28 @@
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * selene's LK applies the dtbo partition of the installed ROM on top of the
+ * kernel dtb, and stops booting when that fails. Those dtbos are built for
+ * the 4.19 kernel and refer to labels the 6.6 device tree does not have.
+ * Define them as empty nodes so that the overlay resolves; the properties it
+ * adds to them are not used by any 6.6 driver, except for swtp.
+ *
+ * swtp: the dtbo fills in the interrupt, debounce and deb-gpios of the
+ * SWTP (antenna tuner) eint, but the compatible came from the 4.19 base dts.
+ * Give it here, so that the ccci swtp port finds the node.
+ */
+
+&{/} {
+	xiaomi-dtbo-stubs {
+		dsi_err_flag: dsi-err-flag { };
+		maxim_ds28e16: maxim-ds28e16 { };
+		mt6370_pmu: mt6370-pmu { };
+		mt_pmic_vsim1_ldo_reg: mt-pmic-vsim1-ldo-reg { };
+		mt_pmic_vsim2_ldo_reg: mt-pmic-vsim2-ldo-reg { };
+		onewire_gpio: onewire-gpio { };
+		reverse_high: reverse-high { };
+		reverse_low: reverse-low { };
+		swtp: swtp {
+			compatible = "mediatek, swtp-eint";
+		};
+	};
+};

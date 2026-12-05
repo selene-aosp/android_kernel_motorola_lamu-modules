@@ -4432,6 +4432,34 @@ static int mtk_msdc_get_chipid(struct msdc_host *host)
 	return 0;
 }
 
+/*
+ * Userspace of devices that launched on 4.19 kernels finds its partitions
+ * under /dev/block/platform/bootdevice/by-name/, because the 4.19 driver
+ * renamed the boot eMMC host to "bootdevice". Keep doing that when booting
+ * from eMMC, before mmc_add_host() creates the block devices.
+ */
+static void msdc_rename_bootdevice(struct platform_device *pdev,
+				   struct msdc_host *host, u32 boottype)
+{
+	const char *name;
+
+	if (!IS_ENABLED(CONFIG_DEVICE_MODULES_MMC_MTK_BOOTDEVICE) ||
+	    host->id != MSDC_EMMC || boottype != BOOTDEV_EMMC)
+		return;
+
+	/* pdev->name points to the device name, which device_rename() frees */
+	name = kstrdup_const(pdev->name, GFP_KERNEL);
+	if (!name)
+		return;
+
+	if (device_rename(&pdev->dev, "bootdevice")) {
+		dev_info(&pdev->dev, "failed to rename to bootdevice\n");
+		kfree_const(name);
+		return;
+	}
+	pdev->name = name;
+}
+
 static int msdc_drv_probe(struct platform_device *pdev)
 {
 	struct mmc_host *mmc;
@@ -4732,6 +4760,8 @@ skip_hwcq:
 
 	if (host->dev_comp->clock_set.set_type == MSDC_CLK_SET_MULTI)
 		mtk_msdc_get_chipid(host);
+
+	msdc_rename_bootdevice(pdev, host, tag ? tag->boottype : BOOTDEV_EMMC);
 
 	cpu_latency_qos_add_request(&host->pm_qos_req, PM_QOS_DEFAULT_VALUE);
 	pm_runtime_set_active(host->dev);

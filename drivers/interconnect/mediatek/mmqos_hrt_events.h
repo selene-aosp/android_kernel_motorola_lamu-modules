@@ -62,7 +62,7 @@ TRACE_EVENT(mmqos__avail_hrt_bw,
 
 #undef TRACE_INCLUDE_FILE
 #undef TRACE_INCLUDE_PATH
-#define TRACE_INCLUDE_PATH .
+#define TRACE_INCLUDE_PATH drivers/interconnect/mediatek
 #define TRACE_INCLUDE_FILE mmqos_hrt_events
 
 /* This part must be outside protection */

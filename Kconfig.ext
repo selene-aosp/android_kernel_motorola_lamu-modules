@@ -14,6 +14,8 @@ source "$(KCONFIG_EXT_PREFIX)drivers/iio/adc/Kconfig"
 
 source "$(KCONFIG_EXT_PREFIX)drivers/mfd/Kconfig"
 
+source "$(KCONFIG_EXT_PREFIX)drivers/oem/Kconfig"
+
 source "$(KCONFIG_EXT_PREFIX)drivers/nvmem/Kconfig"
 
 source "$(KCONFIG_EXT_PREFIX)drivers/dma/mediatek/Kconfig"
@@ -81,6 +83,7 @@ source "$(KCONFIG_EXT_PREFIX)drivers/mmc/host/Kconfig"
 source "$(KCONFIG_EXT_PREFIX)drivers/gpu/drm/mediatek/Kconfig"
 
 source "$(KCONFIG_EXT_PREFIX)drivers/input/touchscreen/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/input/fingerprint/Kconfig"
 
 source "$(KCONFIG_EXT_PREFIX)drivers/gpu/drm/panel/Kconfig"
 

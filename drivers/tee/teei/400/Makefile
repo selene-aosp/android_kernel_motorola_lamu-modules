@@ -21,14 +21,15 @@ $(info "-----------MICROTRUST_TZ_DRIVER_MTK_BOOTPROF=$(MICROTRUST_TZ_DRIVER_MTK_
 
 $(info "src=$(src)")
 
-subdir-ccflags-y  += -I$(srctree)/$(src)/common/include
-#ccflags-y  += -I$(src)/common/include
+TEEI_400_DIR := $(DEVICE_MODULES_PATH)/drivers/tee/teei/400
+
+subdir-ccflags-y  += -I$(TEEI_400_DIR)/common/include
 $(info "subdir-ccflags-y=$(subdir-ccflags-y)")
 $(info "ccflags-y=$(ccflags-y)")
 subdir-ccflags-y  += \
-	-I$(srctree)/$(src)/tz_dcih \
-	-I$(srctree)/$(src)/public \
-	-I$(srctree)/$(src)/tz_driver/include
+	-I$(TEEI_400_DIR)/tz_dcih \
+	-I$(TEEI_400_DIR)/public \
+	-I$(TEEI_400_DIR)/tz_driver/include
 
 ifneq ($(filter y m, $(CONFIG_MTPROF)),)
 subdir-ccflags-y += -I$(srctree)/drivers/misc/mediatek/mtprof/
@@ -36,6 +37,10 @@ endif
 
 $(info "=----------------1---------------------------")
 subdir-ccflags-$(CONFIG_MICROTRUST_DEBUG) += -DDEBUG
+
+# isee.ko is built from here, so the per directory Makefiles are not used:
+# carry over their flags. The secure OS only takes buffers below 4G.
+ccflags-y += -DUT_DMA_ZONE
 
 #include $(srctree)/drivers/tee/gpapi/Makefile.impl.include
 

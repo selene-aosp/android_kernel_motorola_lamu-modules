@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0
 # Copyright (C) 2020 MediaTek Inc.
 MTK_PLATFORM := isp4_t
-MTK_SENSOR_PROJECT :=
+MTK_SENSOR_PROJECT := $(subst $\",,$(CONFIG_MTK_SENSOR_PROJECT))
 COMMON_VERSION := v1
 ARCH_MTK_PROJECT := $(subst ",,$(CONFIG_ARCH_MTK_PROJECT))
 IMGSENSOR_DRIVER_PATH  := $(DEVICE_MODULES_PATH)/drivers/misc/mediatek/imgsensor/src
@@ -29,11 +29,16 @@ subdir-ccflags-y += \
 	-I$(IMGSENSOR_DRIVER_PATH)/$(MTK_PLATFORM)/ \
 	-I$(DEVICE_MODULES_PATH)/drivers/i2c/busses/ \
 	-I$(DEVICE_MODULES_PATH)/oem/devinfo/ \
+	-I$(DEVICE_MODULES_PATH)/drivers/misc/mediatek/ccu/inc/ \
 	-DNO_I2C_MTK -DNO_CLK_METER -DIMGSENSOR_USE_RPM -DIMGSENSOR_DFS_CTRL_ENABLE -DSENINF_USE_WAKE_LOCK
 #For isp4_t ref only
 
 
-ifeq ($(CONFIG_CAMEREA_TB8786P2), m)
+# selene: per-project sensors/camera_hw live in camera_project/selene. Its
+# camera_hw has no isp4_t_ref power table, so keep that define out.
+ifeq ($(MTK_SENSOR_PROJECT),selene)
+subdir-ccflags-y += -DIMGSENSOR_PROJECT_SELENE
+else ifeq ($(CONFIG_CAMEREA_TB8786P2), m)
 subdir-ccflags-y += -DIMGSENSOR_TB8786P2
 else
 subdir-ccflags-y += -DIMGSENSOR_ISP4_T_REF
@@ -41,7 +46,7 @@ endif
 
 define add_subdrv
 $(eval subdrv-rpath = $1)
-$(eval include $(srctree)/$(src)/$1/Makefile)
+$(eval include $(IMGSENSOR_DRIVER_PATH)/isp4_t/$1/Makefile)
 endef
 define FILTER_DRV
 ifeq ($(wildcard $(IMGSENSOR_DRIVER_PATH)/$(ARCH_MTK_PROJECT)/$(COMMON_VERSION)/$(1)),)

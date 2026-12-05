@@ -18,6 +18,7 @@
 #include <linux/iommu.h>
 #include <linux/sched.h>
 #include <linux/firmware.h>
+#include <linux/of.h>
 #include <crypto/hash.h>
 #include <crypto/akcipher.h>
 
@@ -55,10 +56,8 @@ static int32_t g_ccu_sensor_current_fps = -1;
 #define SENSOR_NAME_MAX_LEN 32
 static struct ccu_sensor_info
 	g_ccu_sensor_info[IMGSENSOR_SENSOR_IDX_MAX_NUM] = {{0} };
-#if (CCU_I2C_MTK)
 static char g_ccu_sensor_name
 	[IMGSENSOR_SENSOR_IDX_MAX_NUM][SENSOR_NAME_MAX_LEN];
-#endif
 
 struct ccu_mailbox_t *pMailBox[MAX_MAILBOX_NUM];
 static struct ccu_msg_t receivedCcuCmd;
@@ -993,10 +992,18 @@ int ccu_load_bin(struct ccu_device_s *device)
 		goto EXIT;
 	}
 
-	ret = ccu_cert_check(firmware_p);
-	if (ret < 0) {
-		LOG_ERR("cert check failed: %d\n", ret);
-		goto EXIT;
+	/*
+	 * Some devices that shipped with 4.19 have an unsigned lib3a.ccu: the
+	 * 4.19 driver did not check it.
+	 */
+	if (of_property_read_bool(device->dev->of_node, "mediatek,skip-fw-cert")) {
+		LOG_DBG_MUST("unsigned firmware, certificate not checked\n");
+	} else {
+		ret = ccu_cert_check(firmware_p);
+		if (ret < 0) {
+			LOG_ERR("cert check failed: %d\n", ret);
+			goto EXIT;
+		}
 	}
 
 	ret = ccu_load_segments(firmware_p);
@@ -1398,7 +1405,6 @@ int ccu_i2c_ctrl(unsigned char i2c_write_id, int transfer_len)
 	return 0;
 }
 
-#if (CCU_I2C_MTK)
 void ccu_set_sensor_info(int32_t sensorType,  struct ccu_sensor_info *info)
 {
 	if (sensorType == IMGSENSOR_SENSOR_IDX_NONE) {
@@ -1409,9 +1415,8 @@ void ccu_set_sensor_info(int32_t sensorType,  struct ccu_sensor_info *info)
 		g_ccu_sensor_info[sensorType].slave_addr  = info->slave_addr;
 		g_ccu_sensor_info[sensorType].i2c_id  = info->i2c_id;
 		if (info->sensor_name_string != NULL) {
-			memcpy(g_ccu_sensor_name[sensorType],
-			info->sensor_name_string,
-			strlen(info->sensor_name_string)+1);
+			strscpy(g_ccu_sensor_name[sensorType],
+				info->sensor_name_string, SENSOR_NAME_MAX_LEN);
 			g_ccu_sensor_info[sensorType].sensor_name_string =
 			g_ccu_sensor_name[sensorType];
 		}
@@ -1425,7 +1430,7 @@ void ccu_set_sensor_info(int32_t sensorType,  struct ccu_sensor_info *info)
 		LOG_DBG_MUST("ccu catch sensor i2c slave address fail!\n");
 	}
 }
-#endif
+EXPORT_SYMBOL_GPL(ccu_set_sensor_info);
 
 void ccu_get_sensor_i2c_info(struct ccu_i2c_info *sensor_info)
 {

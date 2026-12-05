@@ -439,6 +439,13 @@ static void mtk_atomic_wait_for_fences(struct drm_atomic_state *state)
 
 	for_each_old_plane_in_state(state, plane, plane_state, i)
 		mtk_fb_wait(plane->state->fb);
+
+	/*
+	 * mtk_fb_wait() does not wait at all, and the explicit fences
+	 * userspace hands over through IN_FENCE_FD were never waited for:
+	 * the display then scans out buffers the GPU is still rendering.
+	 */
+	drm_atomic_helper_wait_for_fences(state->dev, state, false);
 }
 
 #define UNIT 32768
@@ -10380,6 +10387,7 @@ static int mtk_drm_bind(struct device *dev)
 err_deinit:
 	mtk_drm_kms_deinit(drm);
 err_free:
+	private->drm = NULL;
 	drm_dev_put(drm);
 	return ret;
 }
@@ -11477,8 +11485,16 @@ static bool init_secure_static_path_switch(struct device *dev, struct mtk_drm_pr
 {
 	struct device_node *dt_node;
 
+	/*
+	 * "mediatek,single-ovl-path" selects the same static path: on mt6768
+	 * the OVL0_2L -> RSZ0 -> OVL0 chain of the default path stalls once
+	 * the display has been powered off and on (OVL0 gets no input and
+	 * every frame underflows), while OVL0 alone keeps working.
+	 */
 	dt_node = of_find_node_by_name(dev->of_node, "SecureVideoPath");
-	if (!dt_node) {
+	if (dt_node)
+		of_node_put(dt_node);
+	else if (!of_property_read_bool(dev->of_node, "mediatek,single-ovl-path")) {
 		priv->secure_static_path_switch = false;
 		return false;
 	}

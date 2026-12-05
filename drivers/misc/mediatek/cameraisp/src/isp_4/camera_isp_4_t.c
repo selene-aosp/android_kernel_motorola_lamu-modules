@@ -55,6 +55,7 @@
 #include <linux/proc_fs.h>
 #include <linux/seq_file.h>
 #include <linux/dma-mapping.h>
+#include <linux/dma-buf.h>
 #include <soc/mediatek/smi.h>
 
 /*for kernel log count*/
@@ -584,6 +585,15 @@ static unsigned int g_regScen = 0xa5a5a5a5; /* remove later */
 static unsigned int g_virtual_cq_cnt[2] = {0, 0};
 static unsigned int g_virtual_cq_cnt_a;
 static unsigned int g_virtual_cq_cnt_b;
+
+/* 4.19 HAL PM QoS: ISP_SET_PM_QOS_INFO stores, ISP_SET_PM_QOS(1) applies */
+struct ISP_PM_QOS_LEGACY_STATE {
+	unsigned int fps;
+	unsigned int bw_sum;
+	unsigned int valid;
+};
+static struct ISP_PM_QOS_LEGACY_STATE G_PM_QOS[ISP_IRQ_TYPE_INT_CAM_B_ST + 1];
+static unsigned int PMQoS_BW_value;
 
 static wait_queue_head_t P2WaitQueueHead_WaitDeque;
 static wait_queue_head_t P2WaitQueueHead_WaitFrame;
@@ -5944,6 +5954,370 @@ EXIT:
 }
 
 /******************************************************************************
+ * Keep-alive for the HAL's buffers (ISP_ION_IMPORT/FREE/FREE_BY_HWMODULE).
+ * Ported from 4.19 l24 camera_isp.c ENABLE_KEEP_ION_HANDLE. The ion handle
+ * becomes a dma_buf reference taken with dma_buf_get(fd).
+ *****************************************************************************/
+#define _ion_keep_max_   (64)
+static signed int G_WRDMA_IonCt[2][_dma_max_wr_ * _ion_keep_max_];
+static signed int G_WRDMA_IonFd[2][_dma_max_wr_ * _ion_keep_max_];
+static struct dma_buf *G_WRDMA_IonHnd[2][_dma_max_wr_ * _ion_keep_max_];
+/* protect G_WRDMA_IonHnd & G_WRDMA_IonFd */
+static spinlock_t SpinLock_IonHnd[2][_dma_max_wr_];
+
+struct T_ION_TBL {
+	signed int *pIonCt;
+	signed int *pIonFd;
+	struct dma_buf **pIonHnd;
+	spinlock_t *pLock;
+};
+
+/* only CAM_A and CAM_B keep buffers; other nodes have no table */
+static struct T_ION_TBL gION_TBL[ISP_DEV_NODE_NUM] = {
+	[ISP_CAM_A_IDX] = {(signed int *)G_WRDMA_IonCt[0],
+			   (signed int *)G_WRDMA_IonFd[0],
+			   (struct dma_buf **)G_WRDMA_IonHnd[0],
+			   (spinlock_t *)SpinLock_IonHnd[0]},
+	[ISP_CAM_B_IDX] = {(signed int *)G_WRDMA_IonCt[1],
+			   (signed int *)G_WRDMA_IonFd[1],
+			   (struct dma_buf **)G_WRDMA_IonHnd[1],
+			   (spinlock_t *)SpinLock_IonHnd[1]},
+};
+
+static struct dma_buf *ISP_ion_import_handle(int fd)
+{
+	struct dma_buf *handle;
+
+	if (fd == -1) {
+		LOG_NOTICE("invalid ion fd!\n");
+		return NULL;
+	}
+
+	handle = dma_buf_get(fd);
+	if (IS_ERR(handle)) {
+		LOG_NOTICE("import ion handle failed!\n");
+		return NULL;
+	}
+
+	if (IspInfo.DebugMask & ISP_DBG_ION_CTRL)
+		pr_info("[ion_import_hd] Hd(0x%pK)\n", handle);
+	return handle;
+}
+
+static void ISP_ion_free_handle(struct dma_buf *handle)
+{
+	if (!handle)
+		return;
+
+	if (IspInfo.DebugMask & ISP_DBG_ION_CTRL)
+		pr_info("[ion_free_hd] Hd(0x%pK)\n", handle);
+
+	dma_buf_put(handle);
+}
+
+static void ISP_ion_free_handle_by_module(unsigned int module)
+{
+	int i, j;
+	signed int nFd;
+	struct dma_buf *p_IonHnd;
+	struct T_ION_TBL *ptbl = &gION_TBL[module];
+
+	if (!ptbl->pIonFd)
+		return;
+
+	if (IspInfo.DebugMask & ISP_DBG_ION_CTRL)
+		pr_info("[ion_free_hd_by_module]%d\n", module);
+
+	for (i = 0; i < _dma_max_wr_; i++) {
+		unsigned int jump = i * _ion_keep_max_;
+
+		for (j = 0; j < _ion_keep_max_; j++) {
+			spin_lock(&(ptbl->pLock[i]));
+			if (ptbl->pIonFd[jump + j] == 0) {
+				spin_unlock(&(ptbl->pLock[i]));
+				continue;
+			}
+			nFd = ptbl->pIonFd[jump + j];
+			p_IonHnd = ptbl->pIonHnd[jump + j];
+			ptbl->pIonFd[jump + j] = 0;
+			ptbl->pIonHnd[jump + j] = NULL;
+			ptbl->pIonCt[jump + j] = 0;
+			spin_unlock(&(ptbl->pLock[i]));
+			if (IspInfo.DebugMask & ISP_DBG_ION_CTRL) {
+				pr_info(
+					"ion_free: dev(%d)dma(%d)j(%d)fd(%d)Hnd(0x%pK)\n",
+					module, i, j, nFd, p_IonHnd);
+			}
+			/* can't be in spin_lock */
+			ISP_ion_free_handle(p_IonHnd);
+		}
+	}
+}
+
+/* common argument checks of ISP_ION_IMPORT/ISP_ION_FREE */
+static int ISP_ion_check_node(const char *tag,
+			      struct ISP_DEV_ION_NODE_STRUCT *IonNode,
+			      struct T_ION_TBL **pptbl)
+{
+	if (IonNode->devNode >= ISP_DEV_NODE_NUM) {
+		LOG_NOTICE(
+			"[%s]devNode should be smaller than ISP_DEV_NODE_NUM",
+			tag);
+		return -EFAULT;
+	}
+	*pptbl = &gION_TBL[IonNode->devNode];
+	if (!(*pptbl)->pIonFd) {
+		LOG_NOTICE("%s: devNode not support(%d)!\n", tag,
+			   IonNode->devNode);
+		return -EFAULT;
+	}
+	if ((int)IonNode->dmaPort < 0 || IonNode->dmaPort >= _dma_max_wr_) {
+		LOG_NOTICE("%s: dmaport error:%d(0~%d)\n", tag,
+			   IonNode->dmaPort, _dma_max_wr_);
+		return -EFAULT;
+	}
+	if (IonNode->memID <= 0) {
+		LOG_NOTICE("%s: dma(%d)invalid ion fd(%d)\n", tag,
+			   IonNode->dmaPort, IonNode->memID);
+		return -EFAULT;
+	}
+	return 0;
+}
+
+static long ISP_ion_import(unsigned long Param)
+{
+	struct ISP_DEV_ION_NODE_STRUCT IonNode;
+	struct T_ION_TBL *ptbl = NULL;
+	struct dma_buf *handle;
+	unsigned int jump;
+	int i, ret;
+
+	if (copy_from_user(&IonNode, (void *)Param, sizeof(IonNode)) != 0) {
+		LOG_NOTICE("[ion import]copy_from_user failed\n");
+		return -EFAULT;
+	}
+	ret = ISP_ion_check_node("ion_import", &IonNode, &ptbl);
+	if (ret)
+		return ret;
+	jump = IonNode.dmaPort * _ion_keep_max_;
+
+	spin_lock(&(ptbl->pLock[IonNode.dmaPort]));
+	/* check if memID is exist */
+	for (i = 0; i < _ion_keep_max_; i++) {
+		if (ptbl->pIonFd[jump + i] == IonNode.memID)
+			break;
+	}
+	if (i < _ion_keep_max_) {
+		/* User might allocate a big memory and divide it into many
+		 * buffers, the ion FD of these buffers is the same, so count
+		 * the users of this memory.
+		 */
+		ptbl->pIonCt[jump + i]++;
+		spin_unlock(&(ptbl->pLock[IonNode.dmaPort]));
+		if (IspInfo.DebugMask & ISP_DBG_ION_CTRL)
+			pr_info("ion_import: already exist: dev(%d)dma(%d)i(%d)fd(%d)Hnd(0x%pK)\n",
+				IonNode.devNode, IonNode.dmaPort, i,
+				IonNode.memID, ptbl->pIonHnd[jump + i]);
+		return 0;
+	}
+	spin_unlock(&(ptbl->pLock[IonNode.dmaPort]));
+
+	handle = ISP_ion_import_handle(IonNode.memID);
+	if (!handle)
+		return -EFAULT;
+
+	spin_lock(&(ptbl->pLock[IonNode.dmaPort]));
+	for (i = 0; i < _ion_keep_max_; i++) {
+		if (ptbl->pIonFd[jump + i] == 0) {
+			ptbl->pIonFd[jump + i] = IonNode.memID;
+			ptbl->pIonHnd[jump + i] = handle;
+			ptbl->pIonCt[jump + i]++;
+			if (IspInfo.DebugMask & ISP_DBG_ION_CTRL)
+				pr_info("ion_import: dev(%d)dma(%d)i(%d)fd(%d)Hnd(0x%pK)\n",
+					IonNode.devNode, IonNode.dmaPort, i,
+					IonNode.memID, handle);
+			break;
+		}
+	}
+	spin_unlock(&(ptbl->pLock[IonNode.dmaPort]));
+
+	if (i == _ion_keep_max_) {
+		LOG_NOTICE("ion_import: dma(%d)no empty space in list(%d_%d)\n",
+			   IonNode.dmaPort, IonNode.memID, _ion_keep_max_);
+		/* can't be in spin_lock */
+		ISP_ion_free_handle(handle);
+		return -EFAULT;
+	}
+	return 0;
+}
+
+static long ISP_ion_free(unsigned long Param)
+{
+	struct ISP_DEV_ION_NODE_STRUCT IonNode;
+	struct T_ION_TBL *ptbl = NULL;
+	struct dma_buf *p_IonHnd;
+	unsigned int jump;
+	int i, ret;
+
+	if (copy_from_user(&IonNode, (void *)Param, sizeof(IonNode)) != 0) {
+		LOG_NOTICE("[ion free]copy_from_user failed\n");
+		return -EFAULT;
+	}
+	ret = ISP_ion_check_node("ion_free", &IonNode, &ptbl);
+	if (ret)
+		return ret;
+	jump = IonNode.dmaPort * _ion_keep_max_;
+
+	spin_lock(&(ptbl->pLock[IonNode.dmaPort]));
+	for (i = 0; i < _ion_keep_max_; i++) {
+		if (ptbl->pIonFd[jump + i] == IonNode.memID)
+			break;
+	}
+	if (i == _ion_keep_max_) {
+		spin_unlock(&(ptbl->pLock[IonNode.dmaPort]));
+		LOG_NOTICE("ion_free: can't find ion: dev(%d)dma(%d)fd(%d) in list\n",
+			   IonNode.devNode, IonNode.dmaPort, IonNode.memID);
+		return -EFAULT;
+	}
+	/* other users of the same fd still hold it */
+	if (--ptbl->pIonCt[jump + i] > 0) {
+		spin_unlock(&(ptbl->pLock[IonNode.dmaPort]));
+		if (IspInfo.DebugMask & ISP_DBG_ION_CTRL)
+			pr_info("ion_free: user ct(%d): dev(%d)dma(%d)i(%d)fd(%d)\n",
+				ptbl->pIonCt[jump + i], IonNode.devNode,
+				IonNode.dmaPort, i, IonNode.memID);
+		return 0;
+	} else if (ptbl->pIonCt[jump + i] < 0) {
+		spin_unlock(&(ptbl->pLock[IonNode.dmaPort]));
+		LOG_NOTICE("ion_free: free more than import (%d):dev(%d)dma(%d)i(%d)fd(%d)\n",
+			   ptbl->pIonCt[jump + i], IonNode.devNode,
+			   IonNode.dmaPort, i, IonNode.memID);
+		return -EFAULT;
+	}
+
+	if (IspInfo.DebugMask & ISP_DBG_ION_CTRL)
+		pr_info("ion_free: dev(%d)dma(%d)i(%d)fd(%d)Hnd(0x%pK)Ct(%d)\n",
+			IonNode.devNode, IonNode.dmaPort, i, IonNode.memID,
+			ptbl->pIonHnd[jump + i], ptbl->pIonCt[jump + i]);
+
+	p_IonHnd = ptbl->pIonHnd[jump + i];
+	ptbl->pIonFd[jump + i] = 0;
+	ptbl->pIonHnd[jump + i] = NULL;
+	spin_unlock(&(ptbl->pLock[IonNode.dmaPort]));
+	/* can't be in spin_lock */
+	ISP_ion_free_handle(p_IonHnd);
+	return 0;
+}
+
+static long ISP_ion_free_by_hwmodule(unsigned long Param)
+{
+	unsigned int module;
+
+	if (copy_from_user(&module, (void *)Param, sizeof(unsigned int)) != 0) {
+		LOG_NOTICE("[ion free by module]copy_from_user failed\n");
+		return -EFAULT;
+	}
+	if (module >= ISP_DEV_NODE_NUM) {
+		LOG_NOTICE(
+			"[ISP_ION_FREE_BY_HWMODULE]module should be smaller than ISP_DEV_NODE_NUM");
+		return -EFAULT;
+	}
+	if (!gION_TBL[module].pIonFd) {
+		LOG_NOTICE("module error(%d)\n", module);
+		return -EFAULT;
+	}
+	ISP_ion_free_handle_by_module(module);
+	return 0;
+}
+
+/******************************************************************************
+ * ISP_REF_CNT_CTRL, ported from 4.19 l24 camera_isp.c ISP_REF_CNT_CTRL_FUNC
+ *****************************************************************************/
+static atomic_t g_imem_ref_cnt[ISP_REF_CNT_ID_MAX];
+
+static long ISP_REF_CNT_CTRL_Do(struct ISP_REF_CNT_CTRL_STRUCT *ref_cnt_ctrl)
+{
+	signed int Ret = 0;
+	signed int imem_ref_cnt = 0;
+
+	if (IspInfo.DebugMask & ISP_DBG_REF_CNT_CTRL)
+		pr_info("[rc]ctrl(%d),id(%d)",
+			ref_cnt_ctrl->ctrl, ref_cnt_ctrl->id);
+
+	if (ref_cnt_ctrl->id >= ISP_REF_CNT_ID_MAX) {
+		LOG_NOTICE("[rc]:id(%d) exceed", ref_cnt_ctrl->id);
+		return -EFAULT;
+	}
+
+	spin_lock(&(IspInfo.SpinLockIspRef));
+	switch (ref_cnt_ctrl->ctrl) {
+	case ISP_REF_CNT_GET:
+		break;
+	case ISP_REF_CNT_INC:
+		atomic_inc(&g_imem_ref_cnt[ref_cnt_ctrl->id]);
+		break;
+	case ISP_REF_CNT_DEC:
+	case ISP_REF_CNT_DEC_AND_RESET_P1_P2_IF_LAST_ONE:
+	case ISP_REF_CNT_DEC_AND_RESET_P1_IF_LAST_ONE:
+	case ISP_REF_CNT_DEC_AND_RESET_P2_IF_LAST_ONE:
+		atomic_dec(&g_imem_ref_cnt[ref_cnt_ctrl->id]);
+		break;
+	default:
+	case ISP_REF_CNT_MAX:
+		break;
+	}
+	imem_ref_cnt = (signed int)atomic_read(
+		&g_imem_ref_cnt[ref_cnt_ctrl->id]);
+
+	if (imem_ref_cnt == 0) {
+		/* No user left and ctrl is RESET_IF_LAST_ONE, do ISP reset. */
+		if (ref_cnt_ctrl->ctrl ==
+		    ISP_REF_CNT_DEC_AND_RESET_P1_P2_IF_LAST_ONE ||
+		    ref_cnt_ctrl->ctrl ==
+		    ISP_REF_CNT_DEC_AND_RESET_P1_IF_LAST_ONE) {
+			ISP_Reset(ISP_REG_SW_CTL_RST_CAM_P1);
+			pr_info("Reset P1\n");
+		}
+
+		if (ref_cnt_ctrl->ctrl ==
+		    ISP_REF_CNT_DEC_AND_RESET_P1_P2_IF_LAST_ONE ||
+		    ref_cnt_ctrl->ctrl ==
+		    ISP_REF_CNT_DEC_AND_RESET_P2_IF_LAST_ONE)
+			ISP_Reset(ISP_REG_SW_CTL_RST_CAM_P2);
+	}
+	spin_unlock(&(IspInfo.SpinLockIspRef));
+
+	if (IspInfo.DebugMask & ISP_DBG_REF_CNT_CTRL)
+		pr_info("[rc]ref_cnt(%d)", imem_ref_cnt);
+
+	if (ref_cnt_ctrl->data_ptr == NULL) {
+		LOG_NOTICE("NULL data_ptr");
+		return -EFAULT;
+	}
+	if (put_user(imem_ref_cnt, ref_cnt_ctrl->data_ptr) != 0) {
+		LOG_NOTICE("[rc][GET]:copy_to_user failed");
+		Ret = -EFAULT;
+	}
+	return Ret;
+}
+
+static long ISP_REF_CNT_CTRL_FUNC(unsigned long Param)
+{
+	struct ISP_REF_CNT_CTRL_STRUCT ref_cnt_ctrl;
+
+	if ((void __user *)Param == NULL) {
+		LOG_NOTICE("[rc]NULL Param");
+		return -EFAULT;
+	}
+	if (copy_from_user(&ref_cnt_ctrl, (void __user *)Param,
+			   sizeof(struct ISP_REF_CNT_CTRL_STRUCT)) != 0) {
+		LOG_NOTICE("[rc]copy_from_user failed");
+		return -EFAULT;
+	}
+	return ISP_REF_CNT_CTRL_Do(&ref_cnt_ctrl);
+}
+
+/******************************************************************************
  *
  *****************************************************************************/
 static long ISP_ioctl(struct file *pFile, unsigned int Cmd, unsigned long Param)
@@ -6454,7 +6828,16 @@ static long ISP_ioctl(struct file *pFile, unsigned int Cmd, unsigned long Param)
 	}
 		break;
 	case ISP_REF_CNT_CTRL:
-		LOG_NOTICE("ISP_REF_CNT_CTRL is not supported\n");
+		Ret = ISP_REF_CNT_CTRL_FUNC(Param);
+		break;
+	case ISP_ION_IMPORT:
+		Ret = ISP_ion_import(Param);
+		break;
+	case ISP_ION_FREE:
+		Ret = ISP_ion_free(Param);
+		break;
+	case ISP_ION_FREE_BY_HWMODULE:
+		Ret = ISP_ion_free_by_hwmodule(Param);
 		break;
 	case ISP_DUMP_ISR_LOG:
 		if (copy_from_user(DebugFlag, (void *)Param,
@@ -7041,11 +7424,65 @@ static long ISP_ioctl(struct file *pFile, unsigned int Cmd, unsigned long Param)
 			Ret = -EFAULT;
 		}
 	} break;
+	case ISP_SET_PM_QOS_INFO_LEGACY: {
+		/* 4.19: store bw and fps/10, applied by ISP_SET_PM_QOS(1) */
+		struct ISP_PM_QOS_INFO_LEGACY_STRUCT pm_qos_info;
+
+		if (copy_from_user(&pm_qos_info, (void *)Param,
+				   sizeof(pm_qos_info)) == 0) {
+			if (pm_qos_info.module < ISP_IRQ_TYPE_INT_CAM_A_ST ||
+			    pm_qos_info.module > ISP_IRQ_TYPE_INT_CAM_B_ST) {
+				LOG_NOTICE("HW_module error:%d",
+					pm_qos_info.module);
+				Ret = -EFAULT;
+				break;
+			}
+			G_PM_QOS[pm_qos_info.module].bw_sum =
+						pm_qos_info.bw_value;
+			G_PM_QOS[pm_qos_info.module].fps =
+						pm_qos_info.fps / 10;
+			G_PM_QOS[pm_qos_info.module].valid = 1;
+		} else {
+			LOG_NOTICE(
+				"ISP_SET_PM_QOS_INFO(legacy) copy_from_user failed\n");
+			Ret = -EFAULT;
+		}
+	} break;
 	case ISP_SET_PM_QOS:
 		if (copy_from_user(DebugFlag, (void *)Param,
 				   sizeof(unsigned int) * 2) == 0) {
-			if (DebugFlag[0] == 0)
+			if (DebugFlag[1] < ISP_IRQ_TYPE_INT_CAM_A_ST ||
+			    DebugFlag[1] > ISP_IRQ_TYPE_INT_CAM_B_ST) {
+				LOG_NOTICE("HW_module error:%d", DebugFlag[1]);
+				Ret = -EFAULT;
+				break;
+			}
+			if (DebugFlag[0] == 0) {
+				G_PM_QOS[DebugFlag[1]].bw_sum = 0;
+				G_PM_QOS[DebugFlag[1]].fps = 0;
+				G_PM_QOS[DebugFlag[1]].valid = 0;
 				ISP4_SetPMQOS(E_BW_CLR, DebugFlag[1], DebugFlag);
+			} else if (DebugFlag[0] == 1 &&
+				   G_PM_QOS[DebugFlag[1]].valid) {
+				/* 4.19: MByte/s = bw_sum * fps / 1e6 */
+				struct ISP_BW bw[_cam_max_] = {};
+				unsigned int bw_cal =
+					(G_PM_QOS[DebugFlag[1]].bw_sum *
+					 G_PM_QOS[DebugFlag[1]].fps) / 1000000;
+
+				bw[_imgo_].peak = bw_cal;
+				bw[_imgo_].avg = bw_cal;
+				ISP4_SetPMQOS(E_BW_UPDATE, DebugFlag[1],
+					      (unsigned int *)bw);
+				if (PMQoS_BW_value != bw_cal) {
+					pr_info("PM_QoS: module[%d], bw[%d], fps[%d], total bw = %d MB/s\n",
+						DebugFlag[1],
+						G_PM_QOS[DebugFlag[1]].bw_sum,
+						G_PM_QOS[DebugFlag[1]].fps,
+						bw_cal);
+					PMQoS_BW_value = bw_cal;
+				}
+			}
 		} else {
 			LOG_NOTICE("ISP_SET_PM_QOS copy_from_user failed\n");
 			Ret = -EFAULT;
@@ -7247,6 +7684,7 @@ static long ISP_ioctl(struct file *pFile, unsigned int Cmd, unsigned long Param)
 		}
 		LOG_NOTICE("ISP_SET_SEC_ENABLE sec_on = %d\n", sec_on);
 		break;
+	case ISP_SET_VIR_CQCNT_LEGACY:
 	case ISP_SET_VIR_CQCNT:
 		if (copy_from_user(&g_virtual_cq_cnt, (void *)Param,
 			sizeof(unsigned int)*2) == 0) {
@@ -7485,8 +7923,19 @@ static long ISP_ioctl_compat(struct file *filp, unsigned int cmd,
 		return ret;
 	}
 	case COMPAT_ISP_REF_CNT_CTRL: {
-		pr_info("ISP_REF_CNT_CTRL is not supported.\n");
-		return ret;
+		struct compat_ISP_REF_CNT_CTRL_STRUCT data32;
+		struct ISP_REF_CNT_CTRL_STRUCT data;
+
+		if (copy_from_user(&data32, compat_ptr(arg),
+				   sizeof(data32)) != 0) {
+			pr_info("compat_get_isp_ref_cnt_ctrl error!!!\n");
+			return -EFAULT;
+		}
+		data.ctrl = data32.ctrl;
+		data.id = data32.id;
+		data.data_ptr = compat_ptr(data32.data_ptr);
+		/* data_ptr is only written through put_user(), nothing to copy back */
+		return ISP_REF_CNT_CTRL_Do(&data);
 	}
 	case COMPAT_ISP_DEBUG_FLAG: {
 		/* compat_ptr(arg) will convert the arg */
@@ -7605,9 +8054,11 @@ static long ISP_ioctl_compat(struct file *filp, unsigned int cmd,
 	case ISP_GET_SUPPORTED_ISP_CLOCKS:
 	case ISP_GET_CUR_ISP_CLOCK:
 	case ISP_SET_PM_QOS_INFO:
+	case ISP_SET_PM_QOS_INFO_LEGACY:
 	case ISP_SET_PM_QOS:
 	case ISP_SET_SEC_DAPC_REG:
 	case ISP_SET_VIR_CQCNT:
+	case ISP_SET_VIR_CQCNT_LEGACY:
 		return filp->f_op->unlocked_ioctl(filp, cmd, arg);
 	default:
 		return -ENOIOCTLCMD;
@@ -8090,6 +8541,10 @@ static int ISP_release(
 	ISP_StopHW(ISP_CAM_B_IDX);
 	pr_info("End ISP_StopHW");
 
+	/* drop the dma_buf references kept for the HAL */
+	for (i = 0; i < ISP_DEV_NODE_NUM; i++)
+		ISP_ion_free_handle_by_module(i);
+
 	/*  */
 	/* pr_info("Before spm_enable_sodi()."); */
 	/* Enable sodi (Multi-Core Deep Idle). */
@@ -8331,6 +8786,47 @@ static void ISP_add_device_link(struct platform_device *pDev)
 /*******************************************************************************
  *
  ******************************************************************************/
+#ifndef EP_CODE_MARK_CMDQ
+int32_t ISP_MDPClockOnCallback(uint64_t engineFlag);
+int32_t ISP_MDPDumpCallback(uint64_t engineFlag, int level);
+int32_t ISP_MDPResetCallback(uint64_t engineFlag);
+int32_t ISP_MDPClockOffCallback(uint64_t engineFlag);
+int32_t ISP_BeginGCECallback(uint32_t taskID, uint32_t *regCount,
+		uint32_t **regAddress);
+int32_t ISP_EndGCECallback(uint32_t taskID, uint32_t regCount,
+		uint32_t *regValues);
+
+static bool isp_mdp_cb_registered;
+
+/* Register the MDP/GCE callbacks once the MDP driver (which owns the cmdq
+ * group table) is ready. Returns 0 when registered, else the error from
+ * cmdqCoreRegisterCB().
+ */
+static int ISP_RegisterMdpCB(void)
+{
+	int ret;
+
+	if (isp_mdp_cb_registered)
+		return 0;
+
+	pr_info("register isp callback for MDP");
+	ret = cmdqCoreRegisterCB(mdp_get_group_isp(),
+		ISP_MDPClockOnCallback,
+		ISP_MDPDumpCallback,
+		ISP_MDPResetCallback,
+		ISP_MDPClockOffCallback);
+	if (ret)
+		return ret;
+	/* Register GCE callback for dumping ISP register */
+	pr_info("register isp callback for GCE");
+	// k69v1_64_k510 FIXME:
+	cmdqCoreRegisterDebugRegDumpCB(ISP_BeginGCECallback,
+		ISP_EndGCECallback);
+	isp_mdp_cb_registered = true;
+	return 0;
+}
+#endif
+
 static int ISP_probe(struct platform_device *pDev)
 {
 	int Ret = 0;
@@ -8345,6 +8841,12 @@ static int ISP_probe(struct platform_device *pDev)
 #endif
 
 	pr_info("- E. ISP driver probe.\n");
+
+#ifndef EP_CODE_MARK_CMDQ
+	/* MDP driver sets up the cmdq group table; wait for it */
+	if (ISP_RegisterMdpCB())
+		return -EPROBE_DEFER;
+#endif
 
 	/* Get platform_device parameters */
 #if IS_ENABLED(CONFIG_OF)
@@ -8502,6 +9004,12 @@ static int ISP_probe(struct platform_device *pDev)
 		spin_lock_init(&(SpinLock_P2FrameList));
 		spin_lock_init(&(SpinLockRegScen));
 		spin_lock_init(&(SpinLock_UserKey));
+		for (i = 0; i < ISP_DEV_NODE_NUM; i++) {
+			if (!gION_TBL[i].pIonFd)
+				continue;
+			for (n = 0; n < _dma_max_wr_; n++)
+				spin_lock_init(&(gION_TBL[i].pLock[n]));
+		}
 		/*CCF: Grab clock pointer (struct clk*) */
 
 		isp_clk.ISP_IMG_DIP =
@@ -9592,18 +10100,11 @@ static int __init ISP_Init(void)
 	}
 
 #ifndef EP_CODE_MARK_CMDQ
-	/* Register ISP callback */
-	pr_info("register isp callback for MDP");
-	cmdqCoreRegisterCB(mdp_get_group_isp(),
-		ISP_MDPClockOnCallback,
-		ISP_MDPDumpCallback,
-		ISP_MDPResetCallback,
-		ISP_MDPClockOffCallback);
-	/* Register GCE callback for dumping ISP register */
-	pr_info("register isp callback for GCE");
-	// k69v1_64_k510 FIXME:
-	cmdqCoreRegisterDebugRegDumpCB(ISP_BeginGCECallback,
-		ISP_EndGCECallback);
+	/* Register ISP callbacks; a no-op if probe already did it. If MDP
+	 * is not up yet, probe defers and registers once it is.
+	 */
+	if (ISP_RegisterMdpCB())
+		pr_info("MDP not ready, isp callbacks registered at probe\n");
 #endif
 
 	/* m4u_enable_tf(M4U_PORT_CAM_IMGI, 0);*/
@@ -9643,15 +10144,18 @@ static void __exit ISP_Exit(void)
 	/*  */
 #ifndef EP_CODE_MARK_CMDQ
 	/* Unregister ISP callback */
-	cmdqCoreRegisterCB(mdp_get_group_isp(),
-			NULL,
-			NULL,
-			NULL,
-			NULL);
-	/* Un-Register GCE callback */
-	pr_info("Un-register isp callback for GCE");
-	// k69v1_64_k510 FIXME:
-	cmdqCoreRegisterDebugRegDumpCB(NULL, NULL);
+	if (isp_mdp_cb_registered) {
+		cmdqCoreRegisterCB(mdp_get_group_isp(),
+				NULL,
+				NULL,
+				NULL,
+				NULL);
+		/* Un-Register GCE callback */
+		pr_info("Un-register isp callback for GCE");
+		// k69v1_64_k510 FIXME:
+		cmdqCoreRegisterDebugRegDumpCB(NULL, NULL);
+		isp_mdp_cb_registered = false;
+	}
 #endif
 
 	for (i = ISP_IRQ_TYPE_INT_CAMSV_0_ST;
@@ -11657,6 +12161,11 @@ LB_CAMA_SOF_IGNORE:
 	spin_unlock(&(IspInfo.SpinLockIrq[module]));
 	/*  */
 	if (IrqStatus & SOF_INT_ST) {
+#if IS_ENABLED(CONFIG_MTK_CAMERA_ISP_SKIP_VIR_CQCNT_CHECK)
+		wake_up_interruptible(&IspInfo.WaitQHeadCam
+			[ISP_GetWaitQCamIndex(module)]
+			[ISP_WAITQ_HEAD_IRQ_SOF]);
+#else
 		if ((ISP_RD32(CAM_REG_CTL_SPARE2(reg_module))%0x100) != g_virtual_cq_cnt_a) {
 			IRQ_LOG_KEEPER(module, m_CurrentPPB, _LOG_INF,
 				"CAMA PHY cqcnt:%d != VIR cqcnt:%d\n",
@@ -11673,6 +12182,7 @@ LB_CAMA_SOF_IGNORE:
 			[ISP_GetWaitQCamIndex(module)]
 			[ISP_WAITQ_HEAD_IRQ_SOF]);
 		}
+#endif
 	}
 	if (IrqStatus & SW_PASS1_DON_ST) {
 		wake_up_interruptible(&IspInfo.WaitQHeadCam
@@ -12269,6 +12779,11 @@ LB_CAMB_SOF_IGNORE:
 	spin_unlock(&(IspInfo.SpinLockIrq[module]));
 	/*  */
 	if (IrqStatus & SOF_INT_ST) {
+#if IS_ENABLED(CONFIG_MTK_CAMERA_ISP_SKIP_VIR_CQCNT_CHECK)
+		wake_up_interruptible(&IspInfo.WaitQHeadCam
+			[ISP_GetWaitQCamIndex(module)]
+			[ISP_WAITQ_HEAD_IRQ_SOF]);
+#else
 		if ((ISP_RD32(CAM_REG_CTL_SPARE2(reg_module))%0x100) != g_virtual_cq_cnt_b) {
 			IRQ_LOG_KEEPER(module, m_CurrentPPB, _LOG_INF,
 				"CAMB PHY cqcnt:%d != VIR cqcnt:%d\n",
@@ -12285,6 +12800,7 @@ LB_CAMB_SOF_IGNORE:
 			[ISP_GetWaitQCamIndex(module)]
 			[ISP_WAITQ_HEAD_IRQ_SOF]);
 		}
+#endif
 	}
 	if (IrqStatus & SW_PASS1_DON_ST) {
 		wake_up_interruptible(&IspInfo.WaitQHeadCam
@@ -12432,5 +12948,6 @@ static void ISP_BH_Workqueue(struct work_struct *pWork)
 late_initcall(ISP_Init);
 module_exit(ISP_Exit);
 MODULE_DESCRIPTION("Camera ISP driver");
+MODULE_IMPORT_NS(DMA_BUF);
 MODULE_AUTHOR("MM3");
 MODULE_LICENSE("GPL");

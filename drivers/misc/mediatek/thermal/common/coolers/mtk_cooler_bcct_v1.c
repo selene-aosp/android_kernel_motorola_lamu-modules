@@ -1311,4 +1311,3 @@ void  mtk_cooler_bcct_exit(void)
 
 //module_init(mtk_cooler_bcct_init);
 //module_exit(mtk_cooler_bcct_exit);
-

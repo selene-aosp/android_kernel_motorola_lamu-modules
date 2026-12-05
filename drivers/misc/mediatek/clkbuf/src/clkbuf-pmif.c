@@ -443,6 +443,10 @@ static struct clkbuf_dts *pmif_parse_dts_v1(struct clkbuf_dts *array,
 	}
 
 	pmif_m_base = of_iomap(pmif_node, iomap_idx++);
+	if (!pmif_m_base) {
+		CLKBUF_DBG("pmif iomap failed\n");
+		return array;
+	}
 
 	/*start parsing pmif dts*/
 
@@ -632,7 +636,11 @@ static struct clkbuf_dts *pmif_parse_dts_v3(struct clkbuf_dts *array,
 
 void __spmi_dump_pmif_record(void)
 {
-	spmi_dump_pmif_record_reg();
+	/*
+	 * No SPMI PMIF record on mt6768 (pwrap). A weak reference to
+	 * spmi_dump_pmif_record_reg() needs a GOT reloc, which the arm64 module
+	 * loader rejects (RELA 311), so clkbuf.ko never loaded.
+	 */
 }
 
 static struct clkbuf_operation clkbuf_ops_v1 = {

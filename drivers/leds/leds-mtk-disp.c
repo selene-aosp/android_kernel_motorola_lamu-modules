@@ -11,14 +11,20 @@
 #include <linux/platform_device.h>
 #include <linux/slab.h>
 #include <leds-mtk.h>
+#if IS_ENABLED(CONFIG_MATCH_XIAOMI)
+#include "../oem/misc.h"
+#endif
+#if IS_ENABLED(CONFIG_BACKLIGHT_LM3697)
+#include "lm3697.h"
+#endif
+#if IS_ENABLED(CONFIG_BACKLIGHT_KTD3136)
+#include "ktd3136.h"
+#endif
 #if IS_ENABLED(CONFIG_BACKLIGHT_SGM37604A)
 #include "sgm37604a.h"
 #endif
 #undef pr_fmt
 #define pr_fmt(fmt) KBUILD_MODNAME " %s(%d) :" fmt, __func__, __LINE__
-
-extern int __weak mtk_drm_gateic_set_backlight(unsigned int level, char func);
-extern int __weak _gate_ic_backlight_set(unsigned int brightness);
 
 struct mt_leds_disp {
 	int num_leds;
@@ -152,10 +158,6 @@ static int __maybe_unused led_i2c_set(struct mt_led_data *mdev,
 	int version = mtk_drm_get_lcm_version();
 
 	pr_debug("set brightness %d, version:%d", brightness, version);
-	if (version == MTK_COMMON_LCM_DRV)
-		return mtk_drm_gateic_set_backlight(brightness, 2);
-	else if (version == MTK_LEGACY_LCM_DRV)
-		return _gate_ic_backlight_set(brightness);
 	pr_notice("%s, gate ic is not ready yet\n", __func__);
 	return 0;
 }
@@ -171,6 +173,35 @@ static int __maybe_unused led_i2c_set_sgm37604a(struct mt_led_data *mdev,
 #endif
 }
 
+static int __maybe_unused led_i2c_set_lm3697(struct mt_led_data *mdev,
+		int brightness, unsigned int params, unsigned int params_flag)
+{
+#if IS_ENABLED(CONFIG_MATCH_XIAOMI)
+	if (get_bklic() != 1)
+		return -ENODEV;
+#endif
+
+#if IS_ENABLED(CONFIG_BACKLIGHT_LM3697)
+	return lm3697_set_brightness(brightness, 1);
+#else
+	return -ENODEV;
+#endif
+}
+
+static int __maybe_unused led_i2c_set_ktd3136(struct mt_led_data *mdev,
+		int brightness, unsigned int params, unsigned int params_flag)
+{
+#if IS_ENABLED(CONFIG_MATCH_XIAOMI)
+	if (get_bklic() != 24)
+		return -ENODEV;
+#endif
+#if IS_ENABLED(CONFIG_BACKLIGHT_KTD3136)
+	return ktd3137_brightness_set(brightness, 1);
+#else
+	return -ENODEV;
+#endif
+}
+
 static int __maybe_unused led_set_virtual(struct mt_led_data *mdev,
 		int brightness, unsigned int params, unsigned int params_flag)
 {
@@ -183,6 +214,8 @@ static const struct of_device_id of_disp_leds_match[] = {
 	{ .compatible = "mediatek,disp-conn-leds", .data = (int *)led_disp_conn_set},
 	{ .compatible = "mediatek,i2c-leds", .data = (int *)led_i2c_set},
 	{ .compatible = "mediatek,i2c-leds-sgm37604a", .data = (int *)led_i2c_set_sgm37604a},
+	{ .compatible = "ti,lm3697", .data = (int *)led_i2c_set_lm3697},
+	{ .compatible = "ktd,ktd3137", .data = (int *)led_i2c_set_ktd3136},
 	{ .compatible = "mediatek,mtk-leds", .data = (int *)led_set_virtual},
 	{},
 };
@@ -202,5 +235,4 @@ module_platform_driver(led_disp_driver);
 MODULE_AUTHOR("Mediatek Corporation");
 MODULE_DESCRIPTION("MTK Disp Backlight Driver");
 MODULE_LICENSE("GPL");
-
 

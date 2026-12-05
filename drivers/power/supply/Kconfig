@@ -314,6 +314,14 @@ config CHARGER_BQ2589X
 	  bq2589x charger IC Battery Charger. The base name for this driver is
 	  'bq2589x_charger.c'.
 
+config CHARGER_SMB1351
+	tristate "Qualcomm SMB1351 Battery Charger"
+	depends on I2C
+	depends on REGULATOR
+	select REGMAP_I2C
+	help
+	  Say Y to include support for Qualcomm SMB1351 Battery Charger.
+
 config CHARGER_BQ25601
 	tristate "CHARGER_BQ25601"
 	help

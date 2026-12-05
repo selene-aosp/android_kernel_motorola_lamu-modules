@@ -33,6 +33,7 @@
 #include <linux/uidgid.h>
 #include "mtk_thermal_platform_init.h"
 #include <thermal_core.h>
+#include <mtk_xiaomi_thermal.h>
 
 /* ************************************ */
 /* Definition */
@@ -2087,11 +2088,17 @@ static int __init thermal_monitor_init(void)
 		mtkts_dctm_init();
 		wmt_tm_init();
 		tsallts_init();
+#if !IS_ENABLED(CONFIG_MATCH_XIAOMI_SELENE)
 		/*TN Begin modified by libei.guo/860712 20240702 CR/EKLAMU-1556*/
 		mtk_ts_board_init();
 		mtktsusb_init();
 		mtk_ts_charger_init();
 		/*TN end modified by libei.guo/860712 20240702 CR/EKLAMU-1556*/
+#endif
+#if IS_ENABLED(CONFIG_MTK_THERMAL_BLK_NTC)
+		mtkts_blkntc_init();
+#endif
+		mtk_xiaomi_thermal_init();
 		return 0;
 }
 
@@ -2130,11 +2137,17 @@ static void __exit thermal_monitor_exit(void)
 	mtkts_dctm_exit();
 	wmt_tm_deinit();
 	tsallts_exit();
+#if !IS_ENABLED(CONFIG_MATCH_XIAOMI_SELENE)
 	/*TN Begin modified by libei.guo/860712 20240702 CR/EKLAMU-1556*/
 	mtk_ts_board_exit();
 	mtktsusb_exit();
 	mtk_ts_charger_exit();
 	/*TN end modified by libei.guo/860712 20240702 CR/EKLAMU-1556*/
+#endif
+#if IS_ENABLED(CONFIG_MTK_THERMAL_BLK_NTC)
+	mtkts_blkntc_exit();
+#endif
+	mtk_xiaomi_thermal_exit();
 }
 
 

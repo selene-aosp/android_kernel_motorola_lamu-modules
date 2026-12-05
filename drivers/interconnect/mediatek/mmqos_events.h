@@ -331,7 +331,7 @@ TRACE_EVENT(mmqos__mmpc_total_dram_bw,
 
 #undef TRACE_INCLUDE_FILE
 #undef TRACE_INCLUDE_PATH
-#define TRACE_INCLUDE_PATH .
+#define TRACE_INCLUDE_PATH drivers/interconnect/mediatek
 #define TRACE_INCLUDE_FILE mmqos_events
 
 /* This part must be outside protection */

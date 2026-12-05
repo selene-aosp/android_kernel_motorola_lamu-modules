@@ -519,10 +519,10 @@ aliases {
 	/* chosen */
 	chosen: chosen {
 		bootargs = "console=tty0 root=/dev/ram \
-vmalloc=400M swiotlb=noforce \
+vmalloc=496M swiotlb=noforce \
 8250.nr_uarts=2 \
 cgroup.memory=nosocket,nokmem \
-firmware_class.path=/vendor/firmware \
+firmware_class.path=/vendor/firmware,/system/vendor/firmware,/system/etc/firmware \
 loop.max_part=7 \
 initcall_debug=1 \
 transparent_hugepage=never";
@@ -3124,6 +3124,9 @@ transparent_hugepage=never";
 		clock-div = <1>;
 		mediatek,control-irq-sel;
 		mediatek,control-rs-stop;
+		/* camera bus shared with the CCU: the AP owns channel 1 */
+		ch-offset-i2c = <0x100>;
+		ch-offset-ccu = <0x200>;
 	};
 
 	i2c3: i2c@1100f000 {
@@ -3137,6 +3140,9 @@ transparent_hugepage=never";
 		clock-div = <1>;
 		mediatek,control-irq-sel;
 		mediatek,control-rs-stop;
+		/* camera bus shared with the CCU: the AP owns channel 1 */
+		ch-offset-i2c = <0x100>;
+		ch-offset-ccu = <0x200>;
 	};
 
 	i2c4: i2c@11011000 {
@@ -3150,6 +3156,9 @@ transparent_hugepage=never";
 		clock-div = <1>;
 		mediatek,control-irq-sel;
 		mediatek,control-rs-stop;
+		/* camera bus shared with the CCU: the AP owns channel 1 */
+		ch-offset-i2c = <0x100>;
+		ch-offset-ccu = <0x200>;
 	};
 
 	i2c5: i2c@11016000 {
@@ -4249,6 +4258,12 @@ transparent_hugepage=never";
 		compatible = "mediatek,dip1";
 		reg = <0 0x15022000 0 0x3000>;
 		interrupts = <GIC_SPI 270 IRQ_TYPE_LEVEL_LOW 0>;
+		/* Pass 2 DMA ports (larb2) */
+		iommus = <&iommu M4U_PORT_CAM_IMGI>,
+			 <&iommu M4U_PORT_CAM_IMG2O>,
+			 <&iommu M4U_PORT_CAM_IMG3O>,
+			 <&iommu M4U_PORT_CAM_VIPI>,
+			 <&iommu M4U_PORT_CAM_LCEI>;
 	};
 	fdvt@1502b000 {
 		compatible = "mediatek,fdvt";
@@ -4686,6 +4701,28 @@ transparent_hugepage=never";
 		compatible = "mediatek,cam1";
 		reg = <0 0x1a003000 0 0x1000>;
 		interrupts = <GIC_SPI 250 IRQ_TYPE_LEVEL_HIGH 0>;
+		/* Pass 1 DMA ports (larb3); the IOMMU allows one larb per device */
+		iommus = <&iommu M4U_PORT_CAM_IMGO>,
+			 <&iommu M4U_PORT_CAM_RRZO>,
+			 <&iommu M4U_PORT_CAM_AAO>,
+			 <&iommu M4U_PORT_CAM_AFO>,
+			 <&iommu M4U_PORT_CAM_LSCI0>,
+			 <&iommu M4U_PORT_CAM_LSCI1>,
+			 <&iommu M4U_PORT_CAM_PDO>,
+			 <&iommu M4U_PORT_CAM_BPCI>,
+			 <&iommu M4U_PORT_CAM_LCSO>,
+			 <&iommu M4U_PORT_CAM_RSSO_A>,
+			 <&iommu M4U_PORT_CAM_RSSO_B>,
+			 <&iommu M4U_PORT_CAM_UFEO>,
+			 <&iommu M4U_PORT_CAM_SOC0>,
+			 <&iommu M4U_PORT_CAM_SOC1>,
+			 <&iommu M4U_PORT_CAM_SOC2>,
+			 <&iommu M4U_PORT_CAM_CCUI>,
+			 <&iommu M4U_PORT_CAM_CCUO>,
+			 <&iommu M4U_PORT_CAM_CACI>,
+			 <&iommu M4U_PORT_CAM_RAWI_A>,
+			 <&iommu M4U_PORT_CAM_RAWI_B>,
+			 <&iommu M4U_PORT_CAM_CCUG>;
 	};
 
 	cam2@1a004000  {

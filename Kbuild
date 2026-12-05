@@ -4,6 +4,8 @@ ifneq ($(CONFIG_DEVICE_MODULES_ALLOW_BUILTIN),y)
 
 LINUXINCLUDE := $(DEVCIE_MODULES_INCLUDE) $(LINUXINCLUDE)
 
+subdir-ccflags-y += -I$(DEVICE_MODULES_PATH)/include -I$(DEVICE_MODULES_PATH)/include/uapi
+
 subdir-ccflags-y += -Werror \
 		-I$(srctree)/$(src)/include \
 		-I$(srctree)/$(src)/include/uapi \
@@ -13,6 +15,8 @@ obj-y += drivers/memory/
 obj-y += drivers/iio/adc/
 
 obj-y += drivers/mfd/
+
+obj-y += drivers/oem/
 
 obj-y += drivers/nvmem/
 
@@ -81,6 +85,8 @@ obj-y += drivers/tee/
 obj-y += drivers/gpu/drm/mediatek/
 
 obj-y += drivers/input/touchscreen/
+
+obj-y += drivers/input/fingerprint/
 
 obj-y += drivers/gpu/drm/panel/
 

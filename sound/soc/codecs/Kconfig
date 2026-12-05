@@ -208,4 +208,6 @@ config SND_SOC_HFDA80X
 	help
 	  Config of hfda80x. It is a Smart amplifier
 	  It would be set to yes if device with HFDA801/HFDA803 on it.
+
+source "$(KCONFIG_EXT_PREFIX)sound/soc/codecs/aw87559/Kconfig"
 endmenu
