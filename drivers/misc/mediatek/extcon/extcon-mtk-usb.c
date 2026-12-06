@@ -187,6 +187,10 @@ static void mtk_usb_extcon_update_role(struct work_struct *work)
 		else
 			usb_role_switch_set_role(extcon->role_sw, new_dr);
 	}
+#else
+	/* usb role switch */
+	if (extcon->role_sw)
+		usb_role_switch_set_role(extcon->role_sw, new_dr);
 #endif /* CONFIG_OEM_TINNO_CHARGER */
 /* TN End modified by jirui.li/860702 20240814 CR/EKLAMU-265 */
 
@@ -507,10 +511,13 @@ static DEVICE_ATTR_RW(vbus_switch);
 
 static int mtk_usb_extcon_vbus_init(struct mtk_extcon_info *extcon)
 {
-	return 0;
-
 	int ret = 0;
 	struct device *dev = extcon->dev;
+
+#if IS_ENABLED(CONFIG_OEM_SWITCH_CHARGER)
+	/* The OEM switch charger drives vbus, see mtk_usb_extcon_set_vbus_v1() */
+	return 0;
+#endif
 
 	if (!of_property_read_bool(dev->of_node, "vbus-supply")) {
 		ret = -EINVAL;
