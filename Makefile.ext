@@ -46,6 +46,7 @@ obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/dma-buf/heaps/
 obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/regulator/
 
 obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/leds/
+obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/irqchip/
 
 obj-y += ../$(DEVICE_MODULES_REL_DIR)/drivers/pinctrl/mediatek/
 

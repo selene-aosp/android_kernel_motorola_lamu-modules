@@ -2221,6 +2221,7 @@ def get_overlay_modules_list():
         mgk_64_platform_device_modules.pop("drivers/soc/mediatek/devapc/device-apc-mt6991.ko")
 
     if "vendor/selene.config" in DEFCONFIG_OVERLAYS:
+        mgk_64_device_modules.append("drivers/irqchip/irq-mtk-sysirq.ko")
         mgk_64_device_modules.append("drivers/oem/misc.ko")
         mgk_64_device_modules.append("drivers/oem/hqsysfs/hqsysfs.ko")
         mgk_64_device_modules.append("drivers/oem/hqsysfs/hqsys_pcba.ko")

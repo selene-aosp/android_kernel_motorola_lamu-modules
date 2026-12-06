@@ -39,6 +39,7 @@ source "$(KCONFIG_EXT_PREFIX)drivers/dma-buf/heaps/Kconfig"
 source "$(KCONFIG_EXT_PREFIX)drivers/regulator/Kconfig"
 
 source "$(KCONFIG_EXT_PREFIX)drivers/leds/Kconfig"
+source "$(KCONFIG_EXT_PREFIX)drivers/irqchip/Kconfig"
 
 source "$(KCONFIG_EXT_PREFIX)drivers/pinctrl/mediatek/Kconfig"
 
